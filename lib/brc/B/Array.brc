@@ -11,7 +11,7 @@
 ARRAY_INIT_CAPACITY u32 <- 8
 
 @ Array<T> blob
-    pValues ptr<data<boxed<T>>>
+    p_values ptr<data<boxed<T>>>
     capacity u32
     @ count u32
 
@@ -21,12 +21,12 @@ ARRAY_INIT_CAPACITY u32 <- 8
             // Figure out new capacity
             it.capacity <- if it.capacity = 0: ARRAY_INIT_CAPACITY else: it.capacity * 2
             // Move existing data to new storage and get rid of the old one
-            pNewValues ptr<data<boxed<T>>> <- @BSys::memAlloc(boxed<T>.size * it.capacity).ptr<data<boxed<T>>>
-            rep i u32 <- 0, i < it.count, i <- i + 1: pNewValues.val[i] <- it.pValues.val[i]
-            if it.pValues.vadr != 0: @BSys::memFree(it.pValues.vadr)
-            it.pValues <- pNewValues
+            p_newValues ptr<data<boxed<T>>> <- @BSys::memAlloc(boxed<T>.size * it.capacity).ptr<data<boxed<T>>>
+            rep i u32 <- 0, i < it.count, i <- i + 1: p_newValues.val[i] <- it.p_values.val[i]
+            if it.p_values.vadr != 0: @BSys::memFree(it.p_values.vadr)
+            it.p_values <- p_newValues
         ;
-        it.pValues.val[it.count] <- value
+        it.p_values.val[it.count] <- value
         it.count <- it.count + 1
     ;
 
@@ -40,17 +40,25 @@ ARRAY_INIT_CAPACITY u32 <- 8
     ;
 
     @ at fun: index u32 -> boxed<T>
-        ret it.pValues.val[index]
+        ret it.p_values.val[index]
     ;
 
-    @ sort fun: pComparisonFun ptr<fun: boxed<T>, boxed<T> -> enum<Array::ComparisonResult>>
+    @ removeAt fun: index u32
+        if index >= it.count: ret
+        rep i u32 <- index, i < it.count - 1, i <- i + 1
+            it.p_values.val[i] <- it.p_values.val[i+1]
+        ;
+        it.count <- it.count - 1
+    ;
+
+    @ sort fun: p_comparisonFun ptr<fun: boxed<T>, boxed<T> -> enum<Array::ComparisonResult>>
         isSorted bool <- false
         rep not isSorted
             isSorted <- true
             rep i u32 <- 1, i < it.count, i <- i + 1
-                match pComparisonFun.val(it.pValues.val[i-1], it.pValues.val[i])
+                match p_comparisonFun.val(it.p_values.val[i-1], it.p_values.val[i])
                     enum<Array::ComparisonResult>::Decreasing
-                        it.pValues.val[i-1] <-> it.pValues.val[i]
+                        it.p_values.val[i-1] <-> it.p_values.val[i]
                         isSorted <- false
                     ;
                 ;
