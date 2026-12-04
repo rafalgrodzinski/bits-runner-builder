@@ -1,5 +1,8 @@
-@import B
+@ main fun -> u32
+    //value f64 <- 0.25
+    value f32
+    value.bit[1] <- true
+    value.bit[0] <- false
 
-@ main fun
-    en enum<@B::Result, u32>
+    ret value.u32
 ;

@@ -1081,6 +1081,67 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
                 break;
             }
         }
+    // bit
+    } else if (targetWrappedValue->isBit()) {
+        llvm::Value *bitAccessValue = targetWrappedValue->getBitAccessValue();
+        llvm::Value *bitIndexValue = targetWrappedValue->getBitIndexValue();
+        if (bitAccessValue == nullptr || bitIndexValue == nullptr) {
+            markErrorInvalidBuiltIn(valueExpression->getLocation(), "bit");
+            return;
+        }
+
+        // Convert index into bitmask with the same bit-width as the source value
+        llvm::Value *constantOne = llvm::ConstantInt::get(typeI8, 1);
+        constantOne = builder->CreateZExtOrBitCast(constantOne, bitAccessValue->getType());
+        llvm::Value *maskValue = builder->CreateShl(constantOne, bitIndexValue, "", false, false);
+
+        // Bitcast the source value into an integer of an equal width
+        llvm::Value *bitcastValue = builder->CreateZExtOrBitCast(bitAccessValue, maskValue->getType());
+
+        // Get source value (true/false)
+        std::__1::shared_ptr<WrappedValue> sourceWrappedValue = wrappedValueForExpression(valueExpression);
+        if (sourceWrappedValue == nullptr)
+            return;
+        // The source value can only be a bool
+        if (!sourceWrappedValue->getValueType()->isBool()) {
+            markErrorInvalidType(valueExpression->getLocation());
+            return;
+        }
+        llvm::Value *sourceValue = sourceWrappedValue->getValue();
+        if (sourceValue == nullptr)
+            return;
+
+        // Create set/unset paths
+        llvm::Function *fun = builder->GetInsertBlock()->getParent();
+
+        llvm::BasicBlock *setBlock = llvm::BasicBlock::Create(*context, "setBlock");
+        llvm::BasicBlock *unsetBlock = llvm::BasicBlock::Create(*context, "unsetBlock");
+        llvm::BasicBlock *mergeBlock = llvm::BasicBlock::Create(*context, "mergeBlock");
+
+        builder->CreateCondBr(sourceValue, setBlock, unsetBlock);
+
+        // Set block
+        fun->insert(fun->end(), setBlock);
+        builder->SetInsertPoint(setBlock);
+
+        llvm::Value *setValue = builder->CreateOr(bitcastValue, maskValue);
+        builder->CreateStore(setValue, targetWrappedValue->getPointerValue());
+
+        builder->CreateBr(mergeBlock);
+
+        // Unset block
+        fun->insert(fun->end(), unsetBlock);
+        builder->SetInsertPoint(unsetBlock);
+
+        maskValue = builder->CreateNot(maskValue);
+        llvm::Value *unsetValue = builder->CreateAnd(bitcastValue, maskValue);
+        builder->CreateStore(unsetValue, targetWrappedValue->getPointerValue());
+
+        builder->CreateBr(mergeBlock);
+
+        // Merge block
+        fun->insert(fun->end(), mergeBlock);
+        builder->SetInsertPoint(mergeBlock);
     // simple
     } else {
         switch (valueExpression->getKind()) {
@@ -2076,29 +2137,31 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
 }
 
 shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForBuiltIn(shared_ptr<WrappedValue> parentWrappedValue, shared_ptr<Expression> parentExpression, shared_ptr<Expression> expression) {
-    bool isCount = false;
-    bool isVal = false;
-    bool isVadr = false;
     bool isAdr = false;
+    bool isBit = false;
+    bool isCount = false;
     bool isSize = false;
     bool isTag = false;
+    bool isVadr = false;
+    bool isVal = false;
 
     shared_ptr<ExpressionValue> expressionValue = dynamic_pointer_cast<ExpressionValue>(expression);
     shared_ptr<ExpressionCall> expressionCall = dynamic_pointer_cast<ExpressionCall>(expression);
 
     if (expressionValue != nullptr) {
-        isCount = expressionValue->getIdentifier() == "count";
-        isVal = expressionValue->getIdentifier() == "val";
-        isVadr = expressionValue->getIdentifier() == "vadr";
         isAdr = expressionValue->getIdentifier() == "adr";
+        isBit = expressionValue->getIdentifier() == "bit";
+        isCount = expressionValue->getIdentifier() == "count";
         isSize = expressionValue->getIdentifier() == "size";
         isTag = expressionValue->getIdentifier() == "tag";
+        isVadr = expressionValue->getIdentifier() == "vadr";
+        isVal = expressionValue->getIdentifier() == "val";
     } else if (expressionCall != nullptr) {
         isVal = expressionCall->getName() == "val";
     }
 
     // Return quickly if not a built-in
-    if (!isCount && !isVal && !isVadr && !isAdr && !isSize && !isTag)
+    if (!isAdr && !isBit && !isCount && !isSize && !isTag && !isVadr && !isVal)
         return nullptr;
 
     // Do the appropriate built-in operation
@@ -2175,6 +2238,14 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForBuiltIn(shared_ptr<Wrappe
         if (sizeInBytes <= 0)
             return nullptr;
         return WrappedValue::wrappedUIntValue(typeInt, sizeInBytes, ValueTypeSimple::UINT);
+    } else if (isBit) {
+        llvm::Value *value = parentWrappedValue->getValue();
+        if (value == nullptr)
+            return nullptr;
+        llvm::Value *indexValue = wrappedValueForExpression(expressionValue->getIndexExpression())->getValue();
+        if (indexValue == nullptr)
+            return nullptr;
+        return WrappedValue::wrappedBit(value, parentWrappedValue->getPointerValue(), indexValue);
     }
 
     return nullptr;

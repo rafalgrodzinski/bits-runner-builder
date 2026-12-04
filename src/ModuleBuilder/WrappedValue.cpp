@@ -2,6 +2,7 @@
 
 #include "Parser/ValueType/ValueType.h"
 #include "Parser/ValueType/ValueTypePtr.h"
+#include "Parser/ValueType/ValueTypeSimple.h"
 
 using namespace std;
 
@@ -187,6 +188,38 @@ shared_ptr<WrappedValue> WrappedValue::wrappedNone(llvm::Type *type, shared_ptr<
     return wrappedValue;
 }
 
+std::shared_ptr<WrappedValue> WrappedValue::wrappedBit(llvm::Value *value, llvm::Value *pointerValue, llvm::Value *bitIndexValue) {
+    shared_ptr<WrappedValue> wrappedValue = make_shared<WrappedValue>();
+    wrappedValue->isBitAccess = true;
+    wrappedValue->bitAccessValue = value;
+    wrappedValue->bitIndexValue = bitIndexValue;
+
+    wrappedValue->valueLambda = [value, bitIndexValue]() {
+        // Convert index into bitmask with the same bit-width as the source value
+        llvm::Value *constantOne = llvm::ConstantInt::get(WrappedValue::llvmTypeForValueType(ValueTypeSimple::U8, true), 1);
+        constantOne = WrappedValue::builder.lock()->CreateZExtOrBitCast(constantOne, value->getType());
+        llvm::Value *maskValue = WrappedValue::builder.lock()->CreateShl(constantOne, bitIndexValue, "", false, false);
+
+        // Bitcast the source value into an integer of an equal width
+        llvm::Value *bitcastValue = WrappedValue::builder.lock()->CreateZExtOrBitCast(value, maskValue->getType());
+
+        // And the mask and the bitcast value
+        llvm::Value *andValue = WrappedValue::builder.lock()->CreateAnd(bitcastValue, maskValue);
+
+        // And finally determine if the mask = and result (which mean that the index bit is set)
+        return WrappedValue::builder.lock()->CreateICmpEQ(andValue, maskValue);
+    };
+
+    wrappedValue->pointerValueLambda = [pointerValue]() {
+        return pointerValue;
+    };
+
+    wrappedValue->type = WrappedValue::llvmTypeForValueType(ValueTypeSimple::BOOL, true);
+    wrappedValue->valueType = ValueTypeSimple::BOOL;
+
+    return wrappedValue;
+}
+
 llvm::Value *WrappedValue::getValue() const {
     return valueLambda();
 }
@@ -201,6 +234,14 @@ llvm::Constant *WrappedValue::getConstantValue() const {
 
 llvm::GlobalVariable *WrappedValue::getGlobalValue() const {
     return llvm::dyn_cast<llvm::GlobalVariable>(getPointerValue());
+}
+
+llvm::Value *WrappedValue::getBitAccessValue() const {
+    return bitAccessValue;
+}
+
+llvm::Value *WrappedValue::getBitIndexValue() const {
+    return bitIndexValue;
 }
 
 llvm::Type *WrappedValue::getType() const {
@@ -237,6 +278,10 @@ bool WrappedValue::isEnumStruct() const {
 
 bool WrappedValue::isProtoStruct() const {
     return valueType->isProto();
+}
+
+bool WrappedValue::isBit() const {
+    return isBitAccess;
 }
 
 // MARK: - Private

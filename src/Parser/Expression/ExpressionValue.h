@@ -6,6 +6,7 @@
 #include "Expression.h"
 
 enum class ExpressionValueKind {
+    BUILT_IN_BIT,
     BUILT_IN_COUNT,
     BUILT_IN_ADR,
     BUILT_IN_SIZE,

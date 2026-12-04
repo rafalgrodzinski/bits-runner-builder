@@ -1247,7 +1247,8 @@ string Logger::toString(shared_ptr<ExpressionValue> expression, vector<IndentKin
         case ExpressionValueKind::BUILT_IN_VAL_DATA:
         case ExpressionValueKind::BUILT_IN_TAG:
             line = format("{}｢{}｣", expression->getIdentifier(), toString(expression->getValueType()));
-            break;
+            break;    
+        case ExpressionValueKind::BUILT_IN_BIT:
         case ExpressionValueKind::DATA:
             line = format("`{}`[{}]｢{}｣", expression->getIdentifier(), toString(expression->getIndexExpression(), indents, true), toString(expression->getValueType()));
             break;
