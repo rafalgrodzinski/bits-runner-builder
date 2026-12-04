@@ -1099,7 +1099,7 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
         llvm::Value *bitcastValue = builder->CreateZExtOrBitCast(bitAccessValue, maskValue->getType());
 
         // Get source value (true/false)
-        std::__1::shared_ptr<WrappedValue> sourceWrappedValue = wrappedValueForExpression(valueExpression);
+        std::shared_ptr<WrappedValue> sourceWrappedValue = wrappedValueForExpression(valueExpression);
         if (sourceWrappedValue == nullptr)
             return;
         // The source value can only be a bool
