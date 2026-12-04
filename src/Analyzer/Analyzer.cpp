@@ -58,7 +58,7 @@
 
 using namespace std;
 
-static vector<string> illegalBlobFieldNames = {"adr", "size"};
+static vector<string> illegalBlobFieldNames = {"adr", "size", "bit"};
 
 // MARK: - Public
 
