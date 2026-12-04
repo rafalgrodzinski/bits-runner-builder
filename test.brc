@@ -1,8 +1,8 @@
 @ main fun -> u32
     //value f64 <- 0.25
-    value f32
-    value.bit[1] <- true
-    value.bit[0] <- false
+    i u32 <- 1
+    value u64
+    value.bit[i] <- true
 
     ret value.u32
 ;

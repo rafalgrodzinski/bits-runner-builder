@@ -196,8 +196,7 @@ std::shared_ptr<WrappedValue> WrappedValue::wrappedBit(llvm::Value *value, llvm:
 
     wrappedValue->valueLambda = [value, bitIndexValue]() {
         // Convert index into bitmask with the same bit-width as the source value
-        llvm::Value *constantOne = llvm::ConstantInt::get(WrappedValue::llvmTypeForValueType(ValueTypeSimple::U8, true), 1);
-        constantOne = WrappedValue::builder.lock()->CreateZExtOrBitCast(constantOne, value->getType());
+        llvm::Value *constantOne = llvm::ConstantInt::get(WrappedValue::llvmTypeForValueType(ValueTypeSimple::UINT, true), 1);
         llvm::Value *maskValue = WrappedValue::builder.lock()->CreateShl(constantOne, bitIndexValue, "", false, false);
 
         // Bitcast the source value into an integer of an equal width

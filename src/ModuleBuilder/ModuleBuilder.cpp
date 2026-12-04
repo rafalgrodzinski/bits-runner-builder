@@ -1091,8 +1091,7 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
         }
 
         // Convert index into bitmask with the same bit-width as the source value
-        llvm::Value *constantOne = llvm::ConstantInt::get(typeI8, 1);
-        constantOne = builder->CreateZExtOrBitCast(constantOne, bitAccessValue->getType());
+        llvm::Value *constantOne = llvm::ConstantInt::get(typeInt, 1);
         llvm::Value *maskValue = builder->CreateShl(constantOne, bitIndexValue, "", false, false);
 
         // Bitcast the source value into an integer of an equal width
@@ -2245,6 +2244,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForBuiltIn(shared_ptr<Wrappe
         llvm::Value *indexValue = wrappedValueForExpression(expressionValue->getIndexExpression())->getValue();
         if (indexValue == nullptr)
             return nullptr;
+        indexValue = builder->CreateZExt(indexValue, typeInt);
         return WrappedValue::wrappedBit(value, parentWrappedValue->getPointerValue(), indexValue);
     }
 
