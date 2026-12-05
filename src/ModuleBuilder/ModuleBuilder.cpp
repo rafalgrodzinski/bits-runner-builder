@@ -1090,14 +1090,13 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
             return;
         }
 
-        // Convert index into bitmask with the same bit-width as the source value
-        llvm::Value *constantOne = llvm::ConstantInt::get(typeInt, 1);
+        // Convert index into bitmask with the same bit-width as the source bit access value
+        llvm::Value *constantOne = llvm::ConstantInt::get(typeI64, 1);
+        bitIndexValue = builder->CreateZExt(bitIndexValue, typeI64);
         llvm::Value *maskValue = builder->CreateShl(constantOne, bitIndexValue, "", false, false);
+        maskValue = builder->CreateTruncOrBitCast(maskValue, bitAccessValue->getType());
 
-        // Bitcast the source value into an integer of an equal width
-        llvm::Value *bitcastValue = builder->CreateZExtOrBitCast(bitAccessValue, maskValue->getType());
-
-        // Get source value (true/false)
+        // Check if we set or unset a bit
         std::shared_ptr<WrappedValue> sourceWrappedValue = wrappedValueForExpression(valueExpression);
         if (sourceWrappedValue == nullptr)
             return;
@@ -1110,7 +1109,7 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
         if (sourceValue == nullptr)
             return;
 
-        // Create set/unset paths
+        // Create set/unset block
         llvm::Function *fun = builder->GetInsertBlock()->getParent();
 
         llvm::BasicBlock *setBlock = llvm::BasicBlock::Create(*context, "setBlock");
@@ -1123,7 +1122,7 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
         fun->insert(fun->end(), setBlock);
         builder->SetInsertPoint(setBlock);
 
-        llvm::Value *setValue = builder->CreateOr(bitcastValue, maskValue);
+        llvm::Value *setValue = builder->CreateOr(bitAccessValue, maskValue);
         builder->CreateStore(setValue, targetWrappedValue->getPointerValue());
 
         builder->CreateBr(mergeBlock);
@@ -1133,7 +1132,7 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
         builder->SetInsertPoint(unsetBlock);
 
         maskValue = builder->CreateNot(maskValue);
-        llvm::Value *unsetValue = builder->CreateAnd(bitcastValue, maskValue);
+        llvm::Value *unsetValue = builder->CreateAnd(bitAccessValue, maskValue);
         builder->CreateStore(unsetValue, targetWrappedValue->getPointerValue());
 
         builder->CreateBr(mergeBlock);
