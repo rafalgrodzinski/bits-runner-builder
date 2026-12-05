@@ -1323,13 +1323,21 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
             expressionValue->valueKind = ExpressionValueKind::BUILT_IN_SIZE;
             return expressionValue->getValueType();
         } else if (isBit) {
+            // Bit access is only valid for numeric types
+            if (!parentExpression->getValueType()->isNumeric()) {
+                markErrorInvalidBuiltIn(expressionValue->getLocation(), expressionValue->getIdentifier(), parentExpression->getValueType());
+                return nullptr;
+            }
+
             expressionValue->valueType = ValueTypeSimple::BOOL;
             expressionValue->valueKind = ExpressionValueKind::BUILT_IN_BIT;
             expressionValue->indexExpression = checkAndTryCasting(expressionValue->getIndexExpression(), ValueTypeSimple::UINT, nullptr);
+
             // .bit built in has to have an index expression
             if (expressionValue->getIndexExpression() == nullptr) {
                 markErrorInvalidBuiltIn(expressionValue->getLocation(), "bit", parentExpression->getValueType());
                 return nullptr;
+            // And the index has to be a unit
             } else if (!expressionValue->getIndexExpression()->getValueType()->isUnsignedInteger()) {
                 markErrorInvalidType(
                     expressionValue->getIndexExpression()->getLocation(),
