@@ -25,12 +25,16 @@ public:
     static std::shared_ptr<WrappedValue> wrappedPointerValue(llvm::Value *pointerValue, std::shared_ptr<ValueType> pointeeValueType);
     static std::shared_ptr<WrappedValue> wrappedUIntValue(llvm::Type *type, uint64_t value, std::shared_ptr<ValueType> valueType);
     static std::shared_ptr<WrappedValue> wrappedNone(llvm::Type *type, std::shared_ptr<ValueType> valueType);
+    static std::shared_ptr<WrappedValue> wrappedBit(llvm::Value *value, llvm::Value *pointerValue, llvm::Value *bitIndexValue);
 
     llvm::Value *getValue() const;
     llvm::Value *getPointerValue() const;
 
     llvm::Constant *getConstantValue() const;
     llvm::GlobalVariable *getGlobalValue() const;
+
+    llvm::Value *getBitAccessValue() const;
+    llvm::Value *getBitIndexValue() const;
 
     llvm::Type *getType() const;
     llvm::ArrayType *getArrayType() const;
@@ -42,6 +46,7 @@ public:
     bool isBlobStruct() const;
     bool isEnumStruct() const;
     bool isProtoStruct() const;
+    bool isBit() const;
 
 private:
     static std::weak_ptr<llvm::Module> llvmModule;
@@ -51,6 +56,9 @@ private:
 
     llvm::Type *type;
     std::shared_ptr<ValueType> valueType;
+    bool isBitAccess = false;
+    llvm::Value *bitAccessValue = nullptr;
+    llvm::Value *bitIndexValue = nullptr;
 
     std::function<llvm::Value *()> valueLambda;
     std::function<llvm::Value *()> pointerValueLambda;

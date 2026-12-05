@@ -58,7 +58,7 @@
 
 using namespace std;
 
-static vector<string> illegalBlobFieldNames = {"adr", "size"};
+static vector<string> illegalBlobFieldNames = {"adr", "size", "bit"};
 
 // MARK: - Public
 
@@ -1257,6 +1257,7 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
         bool isAdr = expressionValue->getIdentifier() == "adr";
         bool isSize = expressionValue->getIdentifier() == "size";
         bool isTag = expressionValue->getIdentifier() == "tag";
+        bool isBit = expressionValue->getIdentifier() == "bit";
 
         // parent data
         if (isParentData && isCount) {
@@ -1320,6 +1321,31 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
         } else if (isSize) {
             expressionValue->valueType = ValueTypeSimple::UINT;
             expressionValue->valueKind = ExpressionValueKind::BUILT_IN_SIZE;
+            return expressionValue->getValueType();
+        } else if (isBit) {
+            // Bit access is only valid for numeric types
+            if (!parentExpression->getValueType()->isNumeric()) {
+                markErrorInvalidBuiltIn(expressionValue->getLocation(), expressionValue->getIdentifier(), parentExpression->getValueType());
+                return nullptr;
+            }
+
+            expressionValue->valueType = ValueTypeSimple::BOOL;
+            expressionValue->valueKind = ExpressionValueKind::BUILT_IN_BIT;
+            expressionValue->indexExpression = checkAndTryCasting(expressionValue->getIndexExpression(), ValueTypeSimple::UINT, nullptr);
+
+            // .bit built in has to have an index expression
+            if (expressionValue->getIndexExpression() == nullptr) {
+                markErrorInvalidBuiltIn(expressionValue->getLocation(), "bit", parentExpression->getValueType());
+                return nullptr;
+            // And the index has to be a unit
+            } else if (!expressionValue->getIndexExpression()->getValueType()->isUnsignedInteger()) {
+                markErrorInvalidType(
+                    expressionValue->getIndexExpression()->getLocation(),
+                    expressionValue->getIndexExpression()->getValueType(),
+                    ValueTypeSimple::UINT
+                );
+                return nullptr;
+            }
             return expressionValue->getValueType();
         // parent blob
         } else if (isParentBlob) {

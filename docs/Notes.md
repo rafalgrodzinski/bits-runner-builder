@@ -7,7 +7,5 @@ Available for:
 - Linux (x86_64)
 - Windows (x86_64)
 
-Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/pull/235):
-- Created file handling library
-- Common casting of enum fields to enums
-- Both exported and public attributes are now marked with a single `@`
+Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/issues/221):
+- Direct bit manipulation through `.bit` built-in

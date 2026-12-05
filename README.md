@@ -103,6 +103,7 @@ It's mostly a learning opportunity and a bit of fun, but maybe you can find some
 - `for`, `while`, `do-while` loops integrated into single `rep` keyword
 - Directly supports decimal, hex, binary numbers with `_` separator between digits
 - Bit test `&?` operator
+- Set bits directly with `.bit[]`
 - Exchange values `<->` operator
 - Shows tokens, AST, and build statistics for each phase with `--verb=v2` or `--verb=v3`
 

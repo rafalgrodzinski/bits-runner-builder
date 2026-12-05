@@ -449,7 +449,8 @@ Type of composite literal is casts automatically (if allowed), so you can do som
 
 ## Built-Ins
 There is a couple of built-in members that can be accessible on all or some variables and/or types.
-```
+```rust
+.bit[index] // Set individual bits directly
 .size // Returns size in bytes of a simple, data, blob. Works on both instances and types
 .count // Data types only: Number of elements in sized data types
 .adr // Address of a given variable
