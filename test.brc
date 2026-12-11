@@ -1,7 +1,6 @@
-@ main fun -> u32
-    value u32
-    value.bit[1] <- true
-    value.bit[2] <- false
-
-    ret value
+@ main fun
+    values data<s16, 3>
+    values <- {
+        -4, -5, 7
+    }
 ;
