@@ -2122,10 +2122,16 @@ shared_ptr<Expression> Parser::matchExpressionCompositeLiteral() {
         }
     }
 
-    if (stringToken != nullptr)
-        return ExpressionCompositeLiteral::expressionCompositeLiteralForTokenString(stringToken);
-    else
-        return ExpressionCompositeLiteral::expressionCompositeLiteralForExpressions(expressions, location);
+    shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral;
+    if (stringToken != nullptr) {
+        expressionCompositeLiteral = ExpressionCompositeLiteral::expressionCompositeLiteralForTokenString(stringToken);
+        if (expressionCompositeLiteral == nullptr) {
+            markError(TokenKind::STRING, {}, format("Invalid string literal {}", stringToken->getLexme()));
+        }
+    } else {
+        expressionCompositeLiteral = ExpressionCompositeLiteral::expressionCompositeLiteralForExpressions(expressions, location);
+    }
+    return expressionCompositeLiteral;
 }
 
 shared_ptr<Expression> Parser::matchExpressionGrouping() {

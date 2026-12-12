@@ -1918,6 +1918,7 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
             switch (targetType->getKind()) {
                 case ValueTypeKind::SINT:
                 case ValueTypeKind::S8:
+                case ValueTypeKind::S16:
                 case ValueTypeKind::S32:
                 case ValueTypeKind::S64:
 

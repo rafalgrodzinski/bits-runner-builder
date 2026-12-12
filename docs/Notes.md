@@ -7,5 +7,8 @@ Available for:
 - Linux (x86_64)
 - Windows (x86_64)
 
-Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/issues/221):
-- Direct bit manipulation through `.bit` built-in
+Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/pull/240):
+- Fixed cast from `SINT` to `S16`
+- Added carriage return '\r' parsing
+- Fixed unknown escape sequence parsing
+- Fixed `&?` so it requires all the bits to be set

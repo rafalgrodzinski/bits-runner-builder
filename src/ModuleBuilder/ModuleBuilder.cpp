@@ -1372,14 +1372,13 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
 
         // bitwise
         case ExpressionBinaryOperation::BIT_TEST: {
-            // (value & test) != 0
+            // value & test = test
             llvm::Value *andResultValue = builder->CreateAnd(leftValue, rightValue);
-            llvm::Constant *constantZero = llvm::ConstantInt::get(andResultValue->getType(), 0);
-            llvm::Value *compareToZero = builder->CreateICmpEQ(andResultValue, constantZero);
+            llvm::Value *compareResultValue = builder->CreateICmpEQ(andResultValue, rightValue);
             resultValue = builder->CreateSelect(
-                compareToZero,
-                llvm::ConstantInt::getBool(typeBool, false),
-                llvm::ConstantInt::getBool(typeBool, true)
+                compareResultValue,
+                llvm::ConstantInt::getBool(typeBool, true),
+                llvm::ConstantInt::getBool(typeBool, false)
             );
             break;
         }
@@ -2858,7 +2857,7 @@ llvm::Value *ModuleBuilder::valueForMatch(shared_ptr<WrappedValue> switchWrapped
 
 llvm::Type *ModuleBuilder::llvmTypeForValueType(shared_ptr<ValueType> valueType, bool shouldUnbox) {
     if (valueType == nullptr) {
-        markErrorInvalidType(valueType->getLocation());
+        markErrorInvalidType(nullptr);
         return nullptr;
     }
 
