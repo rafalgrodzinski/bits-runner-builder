@@ -2858,7 +2858,7 @@ llvm::Value *ModuleBuilder::valueForMatch(shared_ptr<WrappedValue> switchWrapped
 
 llvm::Type *ModuleBuilder::llvmTypeForValueType(shared_ptr<ValueType> valueType, bool shouldUnbox) {
     if (valueType == nullptr) {
-        markErrorInvalidType(valueType->getLocation());
+        markErrorInvalidType(nullptr);
         return nullptr;
     }
 

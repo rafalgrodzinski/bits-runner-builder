@@ -38,6 +38,8 @@ shared_ptr<ExpressionCompositeLiteral> ExpressionCompositeLiteral::expressionCom
             )
         );
         shared_ptr<ExpressionLiteral> expression = ExpressionLiteral::expressionLiteralForToken(token);
+        if (expression == nullptr)
+            return nullptr;
         expressions.push_back(expression);
     }
 

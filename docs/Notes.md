@@ -9,3 +9,5 @@ Available for:
 
 Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/pull/240):
 - Fixed cast from `SINT` to `S16`
+- Added carriage return '\r' parsing
+- Fixed unknown escape sequence parsing
