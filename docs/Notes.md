@@ -11,3 +11,4 @@ Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/
 - Fixed cast from `SINT` to `S16`
 - Added carriage return '\r' parsing
 - Fixed unknown escape sequence parsing
+- Fixed `&?` so it requires all the bits to be set

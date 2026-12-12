@@ -1,6 +1,0 @@
-@ main fun
-    values data<s16, 3>
-    values <- {
-        -4, -5, 7
-    }
-;

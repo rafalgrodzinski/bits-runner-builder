@@ -24,3 +24,7 @@ build/
 .DS_Store
 .vscode/settings.json
 worktree/
+
+# Tests
+test.txt
+test.brc
