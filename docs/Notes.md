@@ -12,3 +12,4 @@ Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/
 - Added carriage return '\r' parsing
 - Fixed unknown escape sequence parsing
 - Fixed `&?` so it requires all the bits to be set
+- Handle constant elements count expressions in data
