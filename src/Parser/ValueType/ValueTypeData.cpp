@@ -47,15 +47,13 @@ bool ValueTypeData::isEqual(shared_ptr<ValueType> other) const {
     if (countExpression == nullptr)
         return otherValueTypeData->getCountExpression() == nullptr;
 
-    // Otherwise they have to match
+    // If they both use integer literal, then it has to match
     shared_ptr<ExpressionLiteral> thisCountExpression = dynamic_pointer_cast<ExpressionLiteral>(countExpression);
     shared_ptr<ExpressionLiteral> otherCountExpression = dynamic_pointer_cast<ExpressionLiteral>(otherValueTypeData->getCountExpression());
-    if (thisCountExpression == nullptr || otherCountExpression == nullptr)
-        return false;
+    if (thisCountExpression != nullptr && otherCountExpression != nullptr)
+        return thisCountExpression->getUIntValue() == otherCountExpression->getUIntValue();
 
-    if (thisCountExpression->getUIntValue() != otherCountExpression->getUIntValue())
-        return false;
-
+    // Otherwise let module builder figure this out
     return true;
 }
 

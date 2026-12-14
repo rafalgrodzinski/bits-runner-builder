@@ -24,6 +24,8 @@ optional<int> ExpressionLiteral::decodeEscapedCharString(string charString) {
                     return '\b';
                 case 'n':
                     return '\n';
+                case 'r':
+                    return '\r';
                 case 't':
                     return '\t';
                 case '\\':

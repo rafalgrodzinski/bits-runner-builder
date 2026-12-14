@@ -30,8 +30,9 @@ public:
     llvm::Value *getValue() const;
     llvm::Value *getPointerValue() const;
 
-    llvm::Constant *getConstantValue() const;
     llvm::GlobalVariable *getGlobalValue() const;
+    llvm::Constant *getConstantValue() const;
+    std::optional<int> getConstantInt() const;
 
     llvm::Value *getBitAccessValue() const;
     llvm::Value *getBitIndexValue() const;

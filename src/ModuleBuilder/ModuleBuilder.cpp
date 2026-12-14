@@ -1372,14 +1372,13 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
 
         // bitwise
         case ExpressionBinaryOperation::BIT_TEST: {
-            // (value & test) != 0
+            // value & test = test
             llvm::Value *andResultValue = builder->CreateAnd(leftValue, rightValue);
-            llvm::Constant *constantZero = llvm::ConstantInt::get(andResultValue->getType(), 0);
-            llvm::Value *compareToZero = builder->CreateICmpEQ(andResultValue, constantZero);
+            llvm::Value *compareResultValue = builder->CreateICmpEQ(andResultValue, rightValue);
             resultValue = builder->CreateSelect(
-                compareToZero,
-                llvm::ConstantInt::getBool(typeBool, false),
-                llvm::ConstantInt::getBool(typeBool, true)
+                compareResultValue,
+                llvm::ConstantInt::getBool(typeBool, true),
+                llvm::ConstantInt::getBool(typeBool, false)
             );
             break;
         }
@@ -1753,11 +1752,18 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
     if (expressionCompositeLiteral->getValueType()->isData()) {
         vector<llvm::Constant*> constantValues;
         // Try getting count from the count expression if it's a literal
-        int count = 0;
-        shared_ptr<Expression> countExpression = dynamic_pointer_cast<ValueTypeData>(expressionCompositeLiteral->getValueType())->getCountExpression();
-        if (shared_ptr<ExpressionLiteral> countExpressionLiteral = dynamic_pointer_cast<ExpressionLiteral>(countExpression))
-            count = countExpressionLiteral->getUIntValue();
-        for (int i=0; i<count; i++) {
+        int elementsCount = 0;
+        if (shared_ptr<Expression> countExpression = expressionCompositeLiteral->getValueType()->toData()->getCountExpression()) {
+            shared_ptr<WrappedValue> countWrappedValue = wrappedValueForExpression(countExpression);
+            if (countWrappedValue == nullptr)
+                return nullptr;
+            optional<int> oElementesCount = countWrappedValue->getConstantInt();
+            if (!oElementesCount)
+                return nullptr;
+            elementsCount = *oElementesCount;
+        }
+
+        for (int i=0; i<elementsCount; i++) {
             shared_ptr<Expression> elementExpression = expressionCompositeLiteral->getExpressions().at(i);
             llvm::Value *value = wrappedValueForExpression(elementExpression)->getValue();
             llvm::Constant *constantValue = llvm::dyn_cast<llvm::Constant>(value);
@@ -2359,8 +2365,14 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
             break;
         case ValueTypeKind::DATA: {
             isSourceData = true;
-            if (shared_ptr<ExpressionLiteral> expressionLiteral = dynamic_pointer_cast<ExpressionLiteral>(dynamic_pointer_cast<ValueTypeData>(sourceWrappedValue->getValueType())->getCountExpression())) {
-                sourceSize = expressionLiteral->getUIntValue();
+            if (shared_ptr<Expression> countExpression = sourceWrappedValue->getValueType()->toData()->getCountExpression()) {
+                shared_ptr<WrappedValue> countWrappedValue = wrappedValueForExpression(countExpression);
+                if (countWrappedValue == nullptr)
+                    return nullptr;
+                optional<int> oElementesCount = countWrappedValue->getConstantInt();
+                if (!oElementesCount)
+                    return nullptr;
+                sourceSize = *oElementesCount;
             }
             break;
         }
@@ -2467,8 +2479,14 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
             break;
         case ValueTypeKind::DATA: {
             isTargetData = true;
-            if (shared_ptr<ExpressionLiteral> expressionLiteral = dynamic_pointer_cast<ExpressionLiteral>(dynamic_pointer_cast<ValueTypeData>(targetValueType)->getCountExpression())) {
-                targetSize = expressionLiteral->getUIntValue();
+            if (shared_ptr<Expression> countExpression = targetValueType->toData()->getCountExpression()) {
+                shared_ptr<WrappedValue> countWrappedValue = wrappedValueForExpression(countExpression);
+                if (countWrappedValue == nullptr)
+                    return nullptr;
+                optional<int> oElementesCount = countWrappedValue->getConstantInt();
+                if (!oElementesCount)
+                    return nullptr;
+                targetSize = *oElementesCount;
             }
             break;
         }
@@ -2858,7 +2876,7 @@ llvm::Value *ModuleBuilder::valueForMatch(shared_ptr<WrappedValue> switchWrapped
 
 llvm::Type *ModuleBuilder::llvmTypeForValueType(shared_ptr<ValueType> valueType, bool shouldUnbox) {
     if (valueType == nullptr) {
-        markErrorInvalidType(valueType->getLocation());
+        markErrorInvalidType(nullptr);
         return nullptr;
     }
 
@@ -2901,13 +2919,20 @@ llvm::Type *ModuleBuilder::llvmTypeForValueType(shared_ptr<ValueType> valueType,
             else
                 return typeBoxed;
         case ValueTypeKind::DATA: {
-            if (dynamic_pointer_cast<ValueTypeData>(valueType)->getElementValueType() == nullptr)
+            if (valueType->toData()->getElementValueType() == nullptr)
                 return nullptr;
 
             // sometimes the count can be empty (for example pointer to data)
             int elementsCount = 0;
-            if (dynamic_pointer_cast<ExpressionLiteral>(dynamic_pointer_cast<ValueTypeData>(valueType)->getCountExpression()) != nullptr)
-                elementsCount = dynamic_pointer_cast<ExpressionLiteral>(dynamic_pointer_cast<ValueTypeData>(valueType)->getCountExpression())->getUIntValue();
+            if (shared_ptr<Expression> countExpression = valueType->toData()->getCountExpression()) {
+                shared_ptr<WrappedValue> countWrappedValue = wrappedValueForExpression(countExpression);
+                if (countWrappedValue == nullptr)
+                    return nullptr;
+                optional<int> oElementesCount = countWrappedValue->getConstantInt();
+                if (!oElementesCount)
+                    return nullptr;
+                elementsCount = *oElementesCount;
+            }
             llvm::Type *subType = llvmTypeForValueType(valueType->toData()->getElementValueType());
             if (subType == nullptr)
                 return nullptr;

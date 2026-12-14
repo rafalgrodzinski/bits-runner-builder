@@ -227,12 +227,19 @@ llvm::Value *WrappedValue::getPointerValue() const {
     return pointerValueLambda();
 }
 
+llvm::GlobalVariable *WrappedValue::getGlobalValue() const {
+    return llvm::dyn_cast<llvm::GlobalVariable>(getPointerValue());
+}
+
 llvm::Constant *WrappedValue::getConstantValue() const {
     return llvm::dyn_cast<llvm::Constant>(getValue());
 }
 
-llvm::GlobalVariable *WrappedValue::getGlobalValue() const {
-    return llvm::dyn_cast<llvm::GlobalVariable>(getPointerValue());
+optional<int> WrappedValue::getConstantInt() const {
+    llvm::ConstantInt *constantIntValue = llvm::dyn_cast<llvm::ConstantInt>(getValue());
+    if (constantIntValue == nullptr)
+        return {};
+    return constantIntValue->getSExtValue();
 }
 
 llvm::Value *WrappedValue::getBitAccessValue() const {
