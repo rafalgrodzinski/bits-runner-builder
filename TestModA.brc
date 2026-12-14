@@ -1,5 +1,0 @@
-@module TestMod
-
-@ TestA blob
-    tb blob<TestModB>
-;

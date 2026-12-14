@@ -222,6 +222,18 @@ void Analyzer::checkStatement(shared_ptr<StatementBlob> statementBlob) {
                 }
             }
 
+            // Skip checking blob variables from implicit dependencies that are not accessible
+            if (shared_ptr<ValueTypeBlob> valueTypeBlob = dynamic_pointer_cast<ValueTypeBlob>(statementVariableDeclaration->getValueType())) {
+                if (!statementVariableDeclaration->getIsVisibleOutside() && valueTypeBlob->getSymbolName()->getModuleName() != this->module->getName())
+                    continue;
+            }
+
+            // And skip proto in the same situation
+            if (shared_ptr<ValueTypeProto> valueTypeProto = dynamic_pointer_cast<ValueTypeProto>(statementVariableDeclaration->getValueType())) {
+                if (!statementVariableDeclaration->getIsVisibleOutside() && valueTypeProto->getSymbolName()->getModuleName() != this->module->getName())
+                    continue;
+            }
+
             checkStatement(statementVariableDeclaration);
             if (statementVariableDeclaration->getValueType() == nullptr)
                 return false;
@@ -307,18 +319,14 @@ void Analyzer::checkStatement(shared_ptr<StatementBlob> statementBlob) {
     vector<AnalyzerScopeBlob::Field> fields;
 
     // extract variable fields
-    for (shared_ptr<StatementVariableDeclaration> statementVariableDeclaration : statementBlob->getStatementVariableDeclarations())
+    for (shared_ptr<StatementVariableDeclaration> statementVariableDeclaration : statementBlob->getStatementVariableDeclarations()) {
+
         fields.emplace_back(statementVariableDeclaration->getIsVisibleOutside(), statementVariableDeclaration->getIdentifier(), statementVariableDeclaration->getValueType());
+    }
 
     // then function fields
     for (shared_ptr<StatementFunction> statementFunction : statementBlob->getStatementFunctions())
         fields.emplace_back(statementFunction->getIsVisibleOutside(), statementFunction->getName(), statementFunction->getValueType());
-
-    // check each of the extracted fields's type
-    for (auto &field : fields) {
-        if (typeForCheckedValueType(field.valueType, true) == nullptr)
-            return;
-    }
 
     // and the register
     scope->blobScope->registerFields(statementBlob->getSymbolName(), fields);
@@ -2473,16 +2481,7 @@ shared_ptr<ValueType> Analyzer::typeForCheckedValueType(shared_ptr<ValueType> va
 }
 
 shared_ptr<ValueType> Analyzer::typeForCheckedValueType(shared_ptr<ValueTypeBlob> valueTypeBlob) {
-    // TODO: This gets messed up because of imported sub-sub-modules
-    /*
-    if (!scope->isBlobDeclared(*valueType->getBlobName())) {
-        markErrorInvalidType(location, valueType, nullptr);
-        return false;
-    } else
-    */
-
-    // Check if blob is registered
-    if (scope->blobScope->getState(valueTypeBlob->getSymbolName()) == AnalyzerScopeState::NOT_REGISTERED) {
+    if (scope->blobScope->getState(valueTypeBlob->getSymbolName()) != AnalyzerScopeState::DECLARED) {
         markErrorNotDefined(valueTypeBlob->getLocation(), valueTypeBlob->getSymbolName()->getGlobalName());
         return nullptr;
     }
