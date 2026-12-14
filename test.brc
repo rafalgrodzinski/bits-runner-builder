@@ -1,0 +1,5 @@
+@import TestMod
+
+@ main fun
+    dummy blob<@TestMod::TestA>
+;
