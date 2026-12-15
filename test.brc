@@ -1,5 +1,4 @@
-@import TestMod
-
 @ main fun
-    dummy blob<@TestMod::TestA>
+    da data<u8> <- {'h', 'i'}
+    da = {'h', 'i'}
 ;

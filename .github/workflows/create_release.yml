@@ -37,8 +37,18 @@ jobs:
     runs-on: ${{matrix.os}}
 
     steps:
-      - name: Install LLVM (macOS)
-        if: runner.os == 'macOS'
+      - name: Install MacPorts (macOS x86_64)
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        uses: melusina-org/setup-macports@v1
+
+      - name: Install LLVM (macOS x86_64)
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        shell: bash
+        run: |
+          sudo port -N install llvm-20
+
+      - name: Install LLVM (macOS arm64)
+        if: runner.os == 'macOS' and runner.arch == 'ARM64'
         shell: bash
         run: |
           brew install llvm@20
