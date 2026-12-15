@@ -48,7 +48,7 @@ jobs:
           sudo port -N install llvm-20
 
       - name: Install LLVM (macOS arm64)
-        if: runner.os == 'macOS' and runner.arch == 'ARM64'
+        if: runner.os == 'macOS' && runner.arch == 'ARM64'
         shell: bash
         run: |
           brew install llvm@20
