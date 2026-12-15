@@ -46,6 +46,7 @@ jobs:
         shell: bash
         run: |
           sudo port -N install llvm-20
+          echo "/opt/local/libexec/llvm-20/bin" >> "$GITHUB_PATH"
 
       - name: Install LLVM (macOS arm64)
         if: runner.os == 'macOS' && runner.arch == 'ARM64'
