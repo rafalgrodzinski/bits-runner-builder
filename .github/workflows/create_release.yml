@@ -1,8 +1,8 @@
 name: Build Project & Create Release
 
 # Runners
-# https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md
-# https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md
+# https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md
+# https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md
 # https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md
 # https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-VS2026-Readme.md
 
@@ -72,7 +72,7 @@ jobs:
       - name: Cache LLVM (Windows)
         if: runner.os == 'Windows'
         id: cache-llvm
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: D:\llvm-20.1.8
           key: ${{runner.os}}-llvm-20.1.8
@@ -88,7 +88,7 @@ jobs:
           cmake --install build --prefix /d/llvm-20.1.8
 
       - name: Checkout Project
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Read Version Information
         shell: bash
@@ -141,10 +141,10 @@ jobs:
         shell: bash
         run: |
           case "${{matrix.os}}" in
-            "macos-15-intel")
+            "macos-26-intel")
               VARIANT="macos-x86_64"
             ;;
-            "macos-15")
+            "macos-26")
               VARIANT="macos-arm64"
             ;;
             "ubuntu-24.04")
@@ -172,7 +172,7 @@ jobs:
           7z a -tzip "${GITHUB_WORKSPACE}/${ARCHIVE_NAME}.zip" "${GITHUB_WORKSPACE}/build/Release/brb.exe"
 
       - name: Upload Archive
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: "brb-${{matrix.os}}"
           path: "${{github.workspace}}/*.zip"
@@ -185,7 +185,7 @@ jobs:
 
   #  steps:
   #    - name: Checkout Project
-  #      uses: actions/checkout@v6
+  #      uses: actions/checkout@v7
 
   #    - name: Download Artifacts
   #      uses: actions/download-artifact@v8
@@ -218,7 +218,7 @@ jobs:
 
   #  steps:
   #    - name: Checkout Tap
-  #      uses: actions/checkout@v6
+  #      uses: actions/checkout@v7
   #      with:
   #        repository: rafalgrodzinski/homebrew-tap
   #        token: ${{secrets.HOMEBREW_TAP_TOKEN}}
