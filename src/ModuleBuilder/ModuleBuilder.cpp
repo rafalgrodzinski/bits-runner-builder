@@ -1409,17 +1409,71 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
 
         // comparison
         case ExpressionBinaryOperation::EQUAL: {
-            if (valueType->isInteger() || valueType->isBool() || valueType->isEnum())
-                resultValue = builder->CreateICmpEQ(leftValue, rightValue);
-            else if (valueType->isFloat())
+            // data = data
+            if (valueType->isData()) {
+                llvm::Value *leftVectorValue = toVector(leftValue);
+                llvm::Value *rightVectorValue = toVector(rightValue);
+
+                // Make sure that the vectors are of identical size
+                llvm::ElementCount leftCount = llvm::dyn_cast<llvm::VectorType>(leftVectorValue->getType())->getElementCount();
+                llvm::ElementCount rightCount = llvm::dyn_cast<llvm::VectorType>(rightVectorValue->getType())->getElementCount();
+                if (!leftCount.isFixed() || !rightCount.isFixed() || leftCount.getFixedValue() != rightCount.getFixedValue()) {
+                    markErrorInvalidOperationBinary(
+                        expressionBinary->getLocation(),
+                        expressionBinary->getOperation(),
+                        expressionBinary->getLeft()->getValueType(),
+                        expressionBinary->getRight()->getValueType()
+                    );
+                    return nullptr;
+                }
+
+                if (valueType->toData()->getElementValueType()->isFloat()) {
+                    resultValue = builder->CreateFCmpOEQ(leftVectorValue, rightVectorValue);
+                } else {
+                    resultValue = builder->CreateICmpEQ(leftVectorValue, rightVectorValue); 
+                } 
+            // float = float
+            } else if (valueType->isFloat()) {
                 resultValue = builder->CreateFCmpOEQ(leftValue, rightValue);
+            // int = int
+            } else if (valueType->isInteger() || valueType->isBool() || valueType->isEnum()) {
+                resultValue = builder->CreateICmpEQ(leftValue, rightValue);
+            }
+
             break;
         }
         case ExpressionBinaryOperation::NOT_EQUAL: {
-            if (valueType->isInteger() || valueType->isBool() || valueType->isEnum())
-                resultValue = builder->CreateICmpNE(leftValue, rightValue);
-            else if (valueType->isFloat())
+            // data != data
+            if (valueType->isData()) {
+                llvm::Value *leftVectorValue = toVector(leftValue);
+                llvm::Value *rightVectorValue = toVector(rightValue);
+
+                // Make sure that the vectors are of identical size
+                llvm::ElementCount leftCount = llvm::dyn_cast<llvm::VectorType>(leftVectorValue->getType())->getElementCount();
+                llvm::ElementCount rightCount = llvm::dyn_cast<llvm::VectorType>(rightVectorValue->getType())->getElementCount();
+                if (!leftCount.isFixed() || !rightCount.isFixed() || leftCount.getFixedValue() != rightCount.getFixedValue()) {
+                    markErrorInvalidOperationBinary(
+                        expressionBinary->getLocation(),
+                        expressionBinary->getOperation(),
+                        expressionBinary->getLeft()->getValueType(),
+                        expressionBinary->getRight()->getValueType()
+                    );
+                    return nullptr;
+                }
+
+                if (valueType->toData()->getElementValueType()->isFloat()) {
+                    resultValue = builder->CreateFCmpONE(leftVectorValue, rightVectorValue);
+                } else {
+                    resultValue = builder->CreateICmpNE(leftVectorValue, rightVectorValue);
+                }
+            // float != float
+            } else if (valueType->isFloat()) {
                 resultValue = builder->CreateFCmpONE(leftValue, rightValue);
+            // int != int
+            } else {
+                resultValue = builder->CreateICmpNE(leftValue, rightValue);
+            }
+            
             break;
         }
         case ExpressionBinaryOperation::LESS: {
@@ -3008,6 +3062,34 @@ llvm::APInt ModuleBuilder::clampedInteger(uint64_t value, llvm::IntegerType *typ
         ).trunc(bitsCount);
     }
     return literal.truncUSat(bitsCount);
+}
+
+llvm::Value *ModuleBuilder::toVector(llvm::Value *value) {
+    llvm::Value *vectorValue;
+
+    if (value->getType()->isArrayTy()) {
+        llvm::ArrayType *arrayType = llvm::dyn_cast<llvm::ArrayType>(value->getType());
+        llvm::Type *elementType = arrayType->getElementType();
+        int count = arrayType->getNumElements();
+
+        vectorValue = llvm::PoisonValue::get(
+            llvm::FixedVectorType::get(elementType, count)
+        );
+
+        for (int i=0; i<count; i++) {
+            vectorValue = builder->CreateInsertElement(
+                vectorValue,
+                builder->CreateExtractValue(value, i),
+                builder->getInt32(i)
+            );
+        }
+    } else {
+        vectorValue = builder->CreateVectorSplat(1, value);
+    }
+
+    debugPrint({vectorValue});
+
+    return vectorValue;
 }
 
 //
