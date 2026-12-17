@@ -1,4 +1,4 @@
 @ main fun
-    da data<u8> <- {'h', 'i'}
-    da = {'h', 'i'}
+    signature data<u8, 4>
+    if signature != {'R', 'I', 'F', 'F'}: ret
 ;

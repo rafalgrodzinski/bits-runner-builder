@@ -1431,7 +1431,8 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                     resultValue = builder->CreateFCmpOEQ(leftVectorValue, rightVectorValue);
                 } else {
                     resultValue = builder->CreateICmpEQ(leftVectorValue, rightVectorValue); 
-                } 
+                }
+                resultValue = builder->CreateAndReduce(resultValue);
             // float = float
             } else if (valueType->isFloat()) {
                 resultValue = builder->CreateFCmpOEQ(leftValue, rightValue);
@@ -1466,6 +1467,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                 } else {
                     resultValue = builder->CreateICmpNE(leftVectorValue, rightVectorValue);
                 }
+                resultValue = builder->CreateAndReduce(resultValue);
             // float != float
             } else if (valueType->isFloat()) {
                 resultValue = builder->CreateFCmpONE(leftValue, rightValue);
@@ -3086,8 +3088,6 @@ llvm::Value *ModuleBuilder::toVector(llvm::Value *value) {
     } else {
         vectorValue = builder->CreateVectorSplat(1, value);
     }
-
-    debugPrint({vectorValue});
 
     return vectorValue;
 }
