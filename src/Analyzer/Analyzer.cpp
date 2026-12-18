@@ -830,6 +830,16 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionBinary> e
             expressionBinary->getRight()->getValueType()
         });
 
+        if (commonType->isNone()) {
+            markErrorInvalidOperationBinary(
+                expressionBinary->getLocation(),
+                expressionBinary->getOperation(),
+                expressionBinary->getLeft()->getValueType(),
+                expressionBinary->getRight()->getValueType()
+            );
+            return nullptr;
+        }
+
         expressionBinary->left = checkAndTryCasting(
             expressionBinary->getLeft(),
             commonType,
@@ -2250,6 +2260,13 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
 
                 // From COMPOSITE to DATA
                 case ValueTypeKind::DATA: {
+                    // source sount has to be equal or less than the target (if we can compare them)
+                    if (shared_ptr<ExpressionLiteral> targetCountLiteral = dynamic_pointer_cast<ExpressionLiteral>(targetType->toData()->getCountExpression())) {
+                        int sourceCount = (sourceType->toComposite()->getElementValueTypes().size());
+                        if (sourceCount > targetCountLiteral->getUIntValue())
+                            return false;
+                    }
+
                     vector<shared_ptr<ValueType>> sourceElementValueTypes = sourceType->toComposite()->getElementValueTypes();
                     for (shared_ptr<ValueType> sourceElementValueType : sourceElementValueTypes) {
                         if (!canImplicitCast(sourceElementValueType, targetType->toData()->getElementValueType()))
@@ -2430,6 +2447,19 @@ std::shared_ptr<ValueType> Analyzer::commonImplicitCastValueType(std::vector<std
         } else if (canImplicitCast(targetValueType, valueTypes.at(i))) {
             // switch to a new target type
             targetValueType = valueTypes.at(i);
+            continue;
+        // should we cast to data of unspecified size?
+        } else if (targetValueType->isData() && valueTypes.at(i)->isComposite()) {
+            vector<shared_ptr<ValueType>> sourceElementValueTypes = valueTypes.at(i)->toComposite()->getElementValueTypes();
+            for (shared_ptr<ValueType> sourceElementValueType : sourceElementValueTypes) {
+                if (!canImplicitCast(sourceElementValueType, targetValueType->toData()->getElementValueType()))
+                    return ValueTypeSimple::NONE;
+            }
+            targetValueType = make_shared<ValueTypeData>(
+                targetValueType->toData()->getElementValueType(),
+                nullptr,
+                nullptr
+            );
             continue;
         // can we upcast enum fields?
         } else if (targetValueType->isEnumField() && valueTypes.at(i)->isEnumField()) {

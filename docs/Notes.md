@@ -7,10 +7,6 @@ Available for:
 - Linux (x86_64)
 - Windows (x86_64)
 
-Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/pull/240):
-- Fixed cast from `SINT` to `S16`
-- Added carriage return '\r' parsing
-- Fixed unknown escape sequence parsing
-- Fixed `&?` so it requires all the bits to be set
-- Handle constant elements count expressions in data
-- Fixed checks for implicit dependencies
+Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/pull/242):
+- Updated workflow so that macOS x86_64 uses macports instead of brew
+- `data` types can now be compared

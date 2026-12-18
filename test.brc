@@ -1,5 +1,4 @@
-@import TestMod
-
 @ main fun
-    dummy blob<@TestMod::TestA>
+    signature data<u8, 4>
+    if signature != {'R', 'I', 'F', 'F'}: ret
 ;
