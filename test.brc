@@ -1,4 +1,8 @@
 @ main fun
-    signature data<u8, 4>
-    if signature != {'R', 'I', 'F', 'F'}: ret
+    /* 
+    /* 
+    fdafs
+    */
+    */
+    kdfjasd
 ;

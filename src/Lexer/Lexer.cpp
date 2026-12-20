@@ -89,7 +89,7 @@ shared_ptr<Token> Lexer::nextToken() {
     if (token) {
         shared_ptr<Token> newLineToken = nullptr; // we want to return the first new line we come accross
         int depth = 1; // so we can embed comments inside each other
-        do {
+        while (depth > 0) {
             // new line
             token = match(TokenKind::NEW_LINE, "\n", false);
             newLineToken = newLineToken ? newLineToken : token;
@@ -122,13 +122,12 @@ shared_ptr<Token> Lexer::nextToken() {
             token = match(TokenKind::END, "*/", false); // dummy token kind
             if (token) {
                 depth--;
+                continue;
             }
 
-            if (depth > 0) {
-                currentIndex++;
-                currentColumn++;
-            }
-        } while(depth > 0);
+            currentIndex++;
+            currentColumn++;
+        }
 
         if (newLineToken)
             return newLineToken;
