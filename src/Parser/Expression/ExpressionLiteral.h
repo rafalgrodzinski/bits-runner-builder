@@ -9,13 +9,13 @@ enum class ExpressionLiteralKind {
     FLOAT
 };
 
-class ExpressionLiteral: public Expression {
+class ExpressionLiteral : public Expression {
 public:
     static std::shared_ptr<ExpressionLiteral> expressionLiteralForToken(std::shared_ptr<Token> token);
     static std::shared_ptr<ExpressionLiteral> expressionLiteralForUInt(uint64_t value, std::shared_ptr<Location> location);
 
     ExpressionLiteral(std::shared_ptr<Location> location);
-    
+
     ExpressionLiteralKind getLiteralKind() const;
     bool getBoolValue() const;
     uint64_t getUIntValue() const;

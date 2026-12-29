@@ -1,7 +1,7 @@
 #include "ModulesStore.h"
 
-#include "Module.h"
 #include "DependencyNode.h"
+#include "Module.h"
 
 #include "Error.h"
 #include "Logger.h"
@@ -104,7 +104,7 @@ void ModulesStore::appendStatements(vector<shared_ptr<Statement>> statements) {
 
                     // handle exported & public functions
                     if (statementBlob->getIsVisibleOutside() && statementBlobFunction->getIsVisibleOutside())
-                       moduleExportedStatements.push_back(statementBlobFunctionDeclaration);
+                        moduleExportedStatements.push_back(statementBlobFunctionDeclaration);
                 }
 
                 break;
@@ -131,7 +131,7 @@ void ModulesStore::appendStatements(vector<shared_ptr<Statement>> statements) {
 
                 // exported statements
                 if (statementFunction->getIsVisibleOutside())
-                   moduleExportedStatements.push_back(statementFunctionDeclaration);
+                    moduleExportedStatements.push_back(statementFunctionDeclaration);
 
                 break;
             }
@@ -192,7 +192,7 @@ void ModulesStore::appendStatements(vector<shared_ptr<Statement>> statements) {
 
                 // exported statements
                 if (statementVariable->getIsVisibleOutside())
-                   moduleExportedStatements.push_back(statementVariableDeclaration);
+                    moduleExportedStatements.push_back(statementVariableDeclaration);
 
                 break;
             }
@@ -208,10 +208,12 @@ void ModulesStore::appendStatements(vector<shared_ptr<Statement>> statements) {
         moduleNames.push_back(moduleName);
         localStatementsMap[moduleName] = moduleLocalStatements;
         exportedStatementsMap[moduleName] = moduleExportedStatements;
-    // or merge with existing ones
+        // or merge with existing ones
     } else {
-        localStatementsMap[moduleName].insert(localStatementsMap[moduleName].end(), moduleLocalStatements.begin(), moduleLocalStatements.end());
-        exportedStatementsMap[moduleName].insert(exportedStatementsMap[moduleName].end(), moduleExportedStatements.begin(), moduleExportedStatements.end());
+        localStatementsMap[moduleName]
+            .insert(localStatementsMap[moduleName].end(), moduleLocalStatements.begin(), moduleLocalStatements.end());
+        exportedStatementsMap[moduleName]
+            .insert(exportedStatementsMap[moduleName].end(), moduleExportedStatements.begin(), moduleExportedStatements.end());
     }
 }
 
@@ -238,7 +240,7 @@ vector<shared_ptr<Module>> ModulesStore::getModules() {
 // MARK: - Private
 
 void ModulesStore::setModuleName(shared_ptr<Statement> statement, const string &moduleName, bool isRoot) {
-    if (statement == nullptr) 
+    if (statement == nullptr)
         return;
 
     switch (statement->getKind()) {
@@ -292,12 +294,14 @@ void ModulesStore::setModuleName(shared_ptr<Statement> statement, const string &
             break;
         }
         case StatementKind::FUNCTION_DECLARATION: {
-            shared_ptr<StatementFunctionDeclaration> statementFunctionDeclaration = dynamic_pointer_cast<StatementFunctionDeclaration>(statement);
+            shared_ptr<StatementFunctionDeclaration> statementFunctionDeclaration =
+                dynamic_pointer_cast<StatementFunctionDeclaration>(statement);
             statementFunctionDeclaration->setModuleName(moduleName);
             break;
         }
         case StatementKind::META_EXTERN_FUNCTION: {
-            shared_ptr<StatementMetaExternFunction> statementMetaExternFunction = dynamic_pointer_cast<StatementMetaExternFunction>(statement);
+            shared_ptr<StatementMetaExternFunction> statementMetaExternFunction =
+                dynamic_pointer_cast<StatementMetaExternFunction>(statement);
             statementMetaExternFunction->setModuleName(moduleName);
             // arguments
             for (const pair<string, shared_ptr<ValueType>> &argumentPair : statementMetaExternFunction->getArguments()) {
@@ -308,7 +312,8 @@ void ModulesStore::setModuleName(shared_ptr<Statement> statement, const string &
             break;
         }
         case StatementKind::META_EXTERN_VARIABLE: {
-            shared_ptr<StatementMetaExternVariable> statementMetaExternVariable = dynamic_pointer_cast<StatementMetaExternVariable>(statement);
+            shared_ptr<StatementMetaExternVariable> statementMetaExternVariable =
+                dynamic_pointer_cast<StatementMetaExternVariable>(statement);
             statementMetaExternVariable->setModuleName(moduleName);
             break;
         }
@@ -351,7 +356,8 @@ void ModulesStore::setModuleName(shared_ptr<Statement> statement, const string &
             break;
         }
         case StatementKind::VARIABLE_DECLARATION: {
-            shared_ptr<StatementVariableDeclaration> statementVariableDeclaration = dynamic_pointer_cast<StatementVariableDeclaration>(statement);
+            shared_ptr<StatementVariableDeclaration> statementVariableDeclaration =
+                dynamic_pointer_cast<StatementVariableDeclaration>(statement);
             statementVariableDeclaration->setModuleName(moduleName);
             statementVariableDeclaration->getValueType()->setModuleName(moduleName);
             break;
@@ -398,7 +404,8 @@ void ModulesStore::setModuleName(shared_ptr<Expression> expression, const string
             break;
         }
         case ExpressionKind::COMPOSITE_LITERAL: {
-            shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral = dynamic_pointer_cast<ExpressionCompositeLiteral>(expression);
+            shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral =
+                dynamic_pointer_cast<ExpressionCompositeLiteral>(expression);
             for (shared_ptr<Expression> expression : expressionCompositeLiteral->getExpressions()) {
                 setModuleName(expression, moduleName);
             }
@@ -530,9 +537,12 @@ vector<shared_ptr<Statement>> ModulesStore::sortedStatements(const std::string &
     resolvedSortedStatements.insert(resolvedSortedStatements.end(), statementEnums.begin(), statementEnums.end());
     resolvedSortedStatements.insert(resolvedSortedStatements.end(), statementProtoDeclarations.begin(), statementProtoDeclarations.end());
     resolvedSortedStatements.insert(resolvedSortedStatements.end(), statementBlobDeclarations.begin(), statementBlobDeclarations.end());
-    resolvedSortedStatements.insert(resolvedSortedStatements.end(), resolvedSortedBlobProtoStatements.begin(), resolvedSortedBlobProtoStatements.end());
-    resolvedSortedStatements.insert(resolvedSortedStatements.end(), statementVariableDeclarations.begin(), statementVariableDeclarations.end());
-    resolvedSortedStatements.insert(resolvedSortedStatements.end(), statementFunctionDeclarations.begin(), statementFunctionDeclarations.end());
+    resolvedSortedStatements
+        .insert(resolvedSortedStatements.end(), resolvedSortedBlobProtoStatements.begin(), resolvedSortedBlobProtoStatements.end());
+    resolvedSortedStatements
+        .insert(resolvedSortedStatements.end(), statementVariableDeclarations.begin(), statementVariableDeclarations.end());
+    resolvedSortedStatements
+        .insert(resolvedSortedStatements.end(), statementFunctionDeclarations.begin(), statementFunctionDeclarations.end());
     resolvedSortedStatements.insert(resolvedSortedStatements.end(), statementVariables.begin(), statementVariables.end());
     resolvedSortedStatements.insert(resolvedSortedStatements.end(), statementRawFunctions.begin(), statementRawFunctions.end());
     resolvedSortedStatements.insert(resolvedSortedStatements.end(), statementFunctions.begin(), statementFunctions.end());
@@ -600,7 +610,7 @@ shared_ptr<DependencyNode> ModulesStore::dependencyNode(shared_ptr<StatementMeta
         markErrorInvalidImport(statementMetaImport->getLocation(), statementMetaImport->getName());
         return DependencyNode::dependencyNode(nullptr, {});
     }
-    
+
     vector<shared_ptr<DependencyNode>> resolvedDependencyNodes;
 
     vector<shared_ptr<Statement>> importableStatements = exportedStatementsMap[statementMetaImport->getName()];
@@ -622,10 +632,7 @@ std::shared_ptr<DependencyNode> ModulesStore::dependencyNode(std::shared_ptr<Sta
     }
 
     return DependencyNode::dependencyNode(
-        make_shared<ValueTypeProto>(
-            statementProto->getSymbolName()->getGlobalName(),
-            statementProto->getLocation()
-        ),
+        make_shared<ValueTypeProto>(statementProto->getSymbolName()->getGlobalName(), statementProto->getLocation()),
         resolvedDependencyNodes
     );
 }
@@ -633,7 +640,7 @@ std::shared_ptr<DependencyNode> ModulesStore::dependencyNode(std::shared_ptr<Sta
 shared_ptr<DependencyNode> ModulesStore::dependencyNode(std::shared_ptr<StatementVariableDeclaration> statementVariableDeclaration) {
     if (statementVariableDeclaration->getValueType()->isBlob())
         return DependencyNode::dependencyNode(statementVariableDeclaration->getValueType(), vector<shared_ptr<DependencyNode>>());
-    
+
     return nullptr;
 }
 
@@ -641,7 +648,7 @@ vector<shared_ptr<Statement>> ModulesStore::flattenedStatements(const vector<sha
     // Check if module already visited
     for (const string &visitedModuleName : visitedModules) {
         if (moduleName == visitedModuleName)
-        return {};
+            return {};
     }
     // Add to visited list
     visitedModules.push_back(moduleName);
@@ -652,8 +659,10 @@ vector<shared_ptr<Statement>> ModulesStore::flattenedStatements(const vector<sha
         if (shared_ptr<StatementMetaImport> statementMetaImport = dynamic_pointer_cast<StatementMetaImport>(statement)) {
             if (statementMetaImport->getName() != moduleName) {
                 vector<shared_ptr<Statement>> importableStatements = exportedStatementsMap[statementMetaImport->getName()];
-                vector<shared_ptr<Statement>> flattenedImportableStatements = flattenedStatements(importableStatements, statementMetaImport->getName());
-                resolvedFlattenedStatements.insert(resolvedFlattenedStatements.end(), flattenedImportableStatements.begin(), flattenedImportableStatements.end());
+                vector<shared_ptr<Statement>> flattenedImportableStatements =
+                    flattenedStatements(importableStatements, statementMetaImport->getName());
+                resolvedFlattenedStatements
+                    .insert(resolvedFlattenedStatements.end(), flattenedImportableStatements.begin(), flattenedImportableStatements.end());
             }
         } else {
             resolvedFlattenedStatements.push_back(statement);
@@ -663,7 +672,10 @@ vector<shared_ptr<Statement>> ModulesStore::flattenedStatements(const vector<sha
     return resolvedFlattenedStatements;
 }
 
-vector<shared_ptr<Statement>> ModulesStore::sortedBlobProtoStatements(const vector<shared_ptr<DependencyNode>> &dependencyNodes, const vector<shared_ptr<Statement>> &flattenedModuleStatements) {
+vector<shared_ptr<Statement>> ModulesStore::sortedBlobProtoStatements(
+    const vector<shared_ptr<DependencyNode>> &dependencyNodes,
+    const vector<shared_ptr<Statement>> &flattenedModuleStatements
+) {
     vector<shared_ptr<Statement>> resolvedSortedStatements;
 
     for (shared_ptr<DependencyNode> dependencyNode : dependencyNodes) {
@@ -681,8 +693,10 @@ vector<shared_ptr<Statement>> ModulesStore::sortedBlobProtoStatements(const vect
 
         // First go through each of the leafs (children)
         for (shared_ptr<DependencyNode> childDependencyNode : dependencyNode->getChildDependencyNodes()) {
-            vector<shared_ptr<Statement>> resolvedChildSortedStatements = sortedBlobProtoStatements({childDependencyNode}, flattenedModuleStatements);
-            resolvedSortedStatements.insert(resolvedSortedStatements.end(), resolvedChildSortedStatements.begin(), resolvedChildSortedStatements.end());
+            vector<shared_ptr<Statement>> resolvedChildSortedStatements =
+                sortedBlobProtoStatements({childDependencyNode}, flattenedModuleStatements);
+            resolvedSortedStatements
+                .insert(resolvedSortedStatements.end(), resolvedChildSortedStatements.begin(), resolvedChildSortedStatements.end());
         }
 
         // Handle the node itself
@@ -695,7 +709,7 @@ vector<shared_ptr<Statement>> ModulesStore::sortedBlobProtoStatements(const vect
                     if (dependencyNode->getValueType()->toBlob()->getSymbolName()->isEqual(statementBlob->getSymbolName())) {
                         resolvedSortedStatements.push_back(statement);
                     }
-                // Or a proto?
+                    // Or a proto?
                 } else if (dependencyNode->getValueType()->isProto() && statement->getKind() == StatementKind::PROTO) {
                     shared_ptr<StatementProto> statementProto = dynamic_pointer_cast<StatementProto>(statement);
                     if (dependencyNode->getValueType()->toProto()->getSymbolName()->isEqual(statementProto->getSymbolName())) {

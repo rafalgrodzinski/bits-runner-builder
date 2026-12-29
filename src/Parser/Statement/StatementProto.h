@@ -8,7 +8,7 @@ class StatementVariableDeclaration;
 class StatementFunctionDeclaration;
 class SymbolName;
 
-class StatementProto: public Statement {
+class StatementProto : public Statement {
 public:
     StatementProto(
         bool isVisibleOutside,

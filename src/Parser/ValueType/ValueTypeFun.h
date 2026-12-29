@@ -7,7 +7,7 @@
 
 class SymbolName;
 
-class ValueTypeFun: public ValueType {
+class ValueTypeFun : public ValueType {
 public:
     ValueTypeFun(
         const std::vector<std::shared_ptr<ValueType>> &argumentValueTypes,

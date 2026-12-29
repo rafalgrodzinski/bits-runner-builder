@@ -10,7 +10,7 @@ enum class ExpressionUnaryOperation {
     PLUS
 };
 
-class ExpressionUnary: public Expression {
+class ExpressionUnary : public Expression {
 public:
     static std::shared_ptr<ExpressionUnary> expression(std::shared_ptr<Token> token, std::shared_ptr<Expression> subExpression);
 

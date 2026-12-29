@@ -5,11 +5,11 @@
 #include <optional>
 #include <vector>
 
-#include "ValueType.h"
 #include "Parser/SymbolName.h"
+#include "ValueType.h"
 
-class ValueTypeEnum: public ValueType {
-friend class Analyzer;
+class ValueTypeEnum : public ValueType {
+    friend class Analyzer;
 
 public:
     ValueTypeEnum(

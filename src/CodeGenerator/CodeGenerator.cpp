@@ -110,15 +110,8 @@ CodeGenerator::CodeGenerator(
     targetOptions.NoZerosInBSS = (optionBits >> int(Options::NO_BSS)) & 0x01;
     targetOptions.EmitStackSizeSection = (optionBits >> int(Options::STACK_SIZES)) & 0x01;
 
-    targetMachine = target->createTargetMachine(
-        targetTriple,
-        architecture,
-        features,
-        targetOptions,
-        relocationModel,
-        codeModel,
-        optimizationLevel
-    );
+    targetMachine =
+        target->createTargetMachine(targetTriple, architecture, features, targetOptions, relocationModel, codeModel, optimizationLevel);
 
     dataLayout = targetMachine->createDataLayout();
 }

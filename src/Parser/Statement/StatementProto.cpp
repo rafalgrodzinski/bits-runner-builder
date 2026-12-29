@@ -1,7 +1,7 @@
 #include "StatementProto.h"
 
-#include "StatementProtoDeclaration.h"
 #include "Parser/SymbolName.h"
+#include "StatementProtoDeclaration.h"
 
 using namespace std;
 
@@ -41,9 +41,5 @@ vector<shared_ptr<StatementFunctionDeclaration>> StatementProto::getStatementFun
 }
 
 shared_ptr<StatementProtoDeclaration> StatementProto::getDeclaration() const {
-    return make_shared<StatementProtoDeclaration>(
-        isVisibleOutside,
-        symbolName,
-        getLocation()
-    );
+    return make_shared<StatementProtoDeclaration>(isVisibleOutside, symbolName, getLocation());
 }

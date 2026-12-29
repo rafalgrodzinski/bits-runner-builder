@@ -6,7 +6,7 @@
 class Expression;
 class StatementBlock;
 
-class StatementRepeat: public Statement {
+class StatementRepeat : public Statement {
 public:
     StatementRepeat(
         std::shared_ptr<Statement> initStatement,

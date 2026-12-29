@@ -6,8 +6,8 @@
 #include <stack>
 #include <string>
 
-#include <llvm/IR/Module.h>
 #include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/Module.h>
 
 class ValueType;
 class WrappedValue;
@@ -32,9 +32,15 @@ public:
     bool setEnumFieldTagValue(const std::string &enumFieldName, llvm::Constant *enumTagValue);
     llvm::Constant *getEnumFieldTagValue(const std::string &enumFieldName) const;
 
-    bool setProtoStructType(const std::string &name, llvm::StructType *structType, const std::vector<std::pair<std::string, std::shared_ptr<ValueType>>> &members);
+    bool setProtoStructType(
+        const std::string &name,
+        llvm::StructType *structType,
+        const std::vector<std::pair<std::string, std::shared_ptr<ValueType>>> &members
+    );
     llvm::StructType *getProtoStructType(const std::string &name) const;
-    std::optional<std::vector<std::pair<std::string, std::shared_ptr<ValueType>>>> getProtoStructMembers(const std::string &protoName) const;
+    std::optional<std::vector<std::pair<std::string, std::shared_ptr<ValueType>>>> getProtoStructMembers(
+        const std::string &protoName
+    ) const;
 
     bool setStruct(const std::string &structName, llvm::StructType *type, const std::vector<std::string> &memberNames);
     llvm::StructType *getStructType(const std::string &memberName) const;
@@ -45,16 +51,16 @@ private:
         std::map<std::string, std::shared_ptr<WrappedValue>> wrappedValueMap;
         int anonymousWrappedValuesCount;
 
-        std::map<std::string, llvm::Function*> funMap;
+        std::map<std::string, llvm::Function *> funMap;
 
-        std::map<std::string, llvm::InlineAsm*> rawFunMap;
+        std::map<std::string, llvm::InlineAsm *> rawFunMap;
 
-        std::map<std::string, llvm::Constant*> enumFieldTagValuesMap;
+        std::map<std::string, llvm::Constant *> enumFieldTagValuesMap;
 
-        std::map<std::string, llvm::StructType*> protoStructTypesMap;
+        std::map<std::string, llvm::StructType *> protoStructTypesMap;
         std::map<std::string, std::vector<std::pair<std::string, std::shared_ptr<ValueType>>>> protoStructMembersMap;
 
-        std::map<std::string, llvm::StructType*> structTypeMap;
+        std::map<std::string, llvm::StructType *> structTypeMap;
         std::map<std::string, std::vector<std::string>> structMembersMap;
     } ScopeLevel;
 

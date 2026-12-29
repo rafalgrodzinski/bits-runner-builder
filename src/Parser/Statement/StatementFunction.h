@@ -10,8 +10,8 @@ class StatementBlock;
 class ValueType;
 class ValueTypeFun;
 
-class StatementFunction: public Statement {
-friend class Parser;
+class StatementFunction : public Statement {
+    friend class Parser;
 
 public:
     StatementFunction(

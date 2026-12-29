@@ -14,7 +14,7 @@ shared_ptr<ValueType> AnalyzerScopeFunction::getValueType(const string &name) co
     vector<AnalyzerScope::ScopeLevel> &scopeLevels = parent->scopeLevels;
 
     for (auto sit = scopeLevels.rbegin(); sit != scopeLevels.rend(); sit++) {
-        auto it = (*sit).scopeLevelFunction.valueTypesMap.find(name);        
+        auto it = (*sit).scopeLevelFunction.valueTypesMap.find(name);
         if (it != (*sit).scopeLevelFunction.valueTypesMap.end())
             return (*sit).scopeLevelFunction.valueTypesMap[name];
     }
@@ -22,7 +22,11 @@ shared_ptr<ValueType> AnalyzerScopeFunction::getValueType(const string &name) co
     return nullptr;
 }
 
-AnalyzerScopeRegisterResult AnalyzerScopeFunction::registerValueType(const string &name, shared_ptr<ValueType> valueType, bool isDefinition) {
+AnalyzerScopeRegisterResult AnalyzerScopeFunction::registerValueType(
+    const string &name,
+    shared_ptr<ValueType> valueType,
+    bool isDefinition
+) {
     AnalyzerScope::ScopeLevel &topScopeLevels = parent->scopeLevels.back();
 
     // Figure out existing registration state
@@ -34,11 +38,11 @@ AnalyzerScopeRegisterResult AnalyzerScopeFunction::registerValueType(const strin
     // Cannot define multiple times
     if (state == AnalyzerScopeState::DEFINED && isDefinition) {
         return AnalyzerScopeRegisterResult::FAILURE_ALREAD_DEFINED;
-    // Declared type has to match
+        // Declared type has to match
     } else if (state != AnalyzerScopeState::NOT_REGISTERED && !isDefinition) {
         shared_ptr<ValueType> registeredValueType = topScopeLevels.scopeLevelFunction.valueTypesMap[name];
         if (registeredValueType->isEqual(valueType)) {
-            return AnalyzerScopeRegisterResult::SUCCES;
+            return AnalyzerScopeRegisterResult::SUCCESS;
         } else {
             return AnalyzerScopeRegisterResult::FAILURE_ALREADY_DECLARED;
         }
@@ -52,5 +56,5 @@ AnalyzerScopeRegisterResult AnalyzerScopeFunction::registerValueType(const strin
         topScopeLevels.scopeLevelFunction.registerStatesMap[name] = AnalyzerScopeState::DECLARED;
     }
 
-    return AnalyzerScopeRegisterResult::SUCCES;
+    return AnalyzerScopeRegisterResult::SUCCESS;
 }

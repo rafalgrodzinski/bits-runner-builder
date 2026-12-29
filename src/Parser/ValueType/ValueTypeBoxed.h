@@ -5,8 +5,8 @@
 
 #include "ValueType.h"
 
-class ValueTypeBoxed: public ValueType {
-friend class Analyzer;
+class ValueTypeBoxed : public ValueType {
+    friend class Analyzer;
 
 public:
     ValueTypeBoxed(

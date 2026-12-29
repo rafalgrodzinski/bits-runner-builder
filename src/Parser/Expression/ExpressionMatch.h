@@ -5,8 +5,8 @@
 
 class Pattern;
 
-class ExpressionMatch: public Expression {
-friend class Analyzer;
+class ExpressionMatch : public Expression {
+    friend class Analyzer;
 
 public:
     ExpressionMatch(

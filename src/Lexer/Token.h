@@ -7,7 +7,7 @@
 
 class Location;
 
-enum class TokenKind {        
+enum class TokenKind {
     OR,
     XOR,
     AND,
@@ -30,7 +30,7 @@ enum class TokenKind {
     STAR,
     SLASH,
     PERCENT,
-    
+
     LEFT_ROUND_BRACKET,
     RIGHT_ROUND_BRACKET,
     LEFT_SQUARE_BRACKET,

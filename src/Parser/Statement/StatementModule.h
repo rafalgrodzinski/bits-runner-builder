@@ -3,7 +3,7 @@
 
 #include "Statement.h"
 
-class StatementModule: public Statement {
+class StatementModule : public Statement {
 public:
     StatementModule(const std::string &name, std::shared_ptr<Location> location);
 

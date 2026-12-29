@@ -14,7 +14,7 @@ void WrappedValue::setup(
     weak_ptr<llvm::Module> llvmModule,
     weak_ptr<llvm::IRBuilder<>> builder,
     function<llvm::Type *(shared_ptr<ValueType>, bool)> llvmTypeForValueType,
-    function<llvm::AllocaInst *(llvm::Type*, string)> buildAlloca
+    function<llvm::AllocaInst *(llvm::Type *, string)> buildAlloca
 ) {
     WrappedValue::llvmModule = llvmModule;
     WrappedValue::builder = builder;
@@ -32,36 +32,25 @@ shared_ptr<WrappedValue> WrappedValue::wrappedValue(llvm::Value *value, shared_p
 
     // Load
     if (llvm::LoadInst *loadInst = llvm::dyn_cast<llvm::LoadInst>(value)) {
-        wrappedValue->valueLambda = [loadInst]() {
-            return loadInst;
-        };
-        wrappedValue->pointerValueLambda = [loadInst]() {
-            return loadInst->getPointerOperand();
-        };
-    // Alloca
+        wrappedValue->valueLambda = [loadInst]() { return loadInst; };
+        wrappedValue->pointerValueLambda = [loadInst]() { return loadInst->getPointerOperand(); };
+        // Alloca
     } else if (llvm::AllocaInst *allocaInst = llvm::dyn_cast<llvm::AllocaInst>(value)) {
         wrappedValue->valueLambda = [type, allocaInst, valueType]() {
-            llvm::LoadInst *load = WrappedValue::builder.lock()->CreateLoad(type, allocaInst, format("ld_wrp-{}", string(allocaInst->getName())));
+            llvm::LoadInst *load =
+                WrappedValue::builder.lock()->CreateLoad(type, allocaInst, format("ld_wrp-{}", string(allocaInst->getName())));
             if (shared_ptr<ValueTypePtr> valueTypePtr = dynamic_pointer_cast<ValueTypePtr>(valueType))
                 load->setVolatile(valueTypePtr->getIsVolatile());
             return load;
         };
-        wrappedValue->pointerValueLambda = [allocaInst]() { 
-            return allocaInst;
-        };
-    // Call
+        wrappedValue->pointerValueLambda = [allocaInst]() { return allocaInst; };
+        // Call
     } else if (llvm::CallInst *callInst = llvm::dyn_cast<llvm::CallInst>(value)) {
         if (type->isVoidTy()) {
-            wrappedValue->valueLambda = [type]() {
-                return llvm::UndefValue::get(type);
-            };
-            wrappedValue->pointerValueLambda = [type]() {
-                return llvm::UndefValue::get(type);
-            };
+            wrappedValue->valueLambda = [type]() { return llvm::UndefValue::get(type); };
+            wrappedValue->pointerValueLambda = [type]() { return llvm::UndefValue::get(type); };
         } else {
-            wrappedValue->valueLambda = [callInst]() {
-                return callInst;
-            };
+            wrappedValue->valueLambda = [callInst]() { return callInst; };
             wrappedValue->pointerValueLambda = [allocaType, callInst, valueType]() {
                 llvm::AllocaInst *alloca = WrappedValue::buildAlloca(allocaType, "a_wrp");
                 llvm::StoreInst *store = WrappedValue::builder.lock()->CreateStore(callInst, alloca);
@@ -70,11 +59,9 @@ shared_ptr<WrappedValue> WrappedValue::wrappedValue(llvm::Value *value, shared_p
                 return alloca;
             };
         }
-    // Function argument
+        // Function argument
     } else if (llvm::Argument *argument = llvm::dyn_cast<llvm::Argument>(value)) {
-        wrappedValue->valueLambda = [argument]() {
-            return argument;
-        };
+        wrappedValue->valueLambda = [argument]() { return argument; };
         wrappedValue->pointerValueLambda = [allocaType, argument, valueType]() {
             llvm::AllocaInst *alloca = WrappedValue::buildAlloca(allocaType, "");
             llvm::StoreInst *store = WrappedValue::builder.lock()->CreateStore(argument, alloca);
@@ -82,34 +69,27 @@ shared_ptr<WrappedValue> WrappedValue::wrappedValue(llvm::Value *value, shared_p
                 store->setVolatile(valueTypePtr->getIsVolatile());
             return alloca;
         };
-    // Function
+        // Function
     } else if (llvm::Function *fun = llvm::dyn_cast<llvm::Function>(value)) {
         // it doesn't make sense to return a value to function
-        wrappedValue->valueLambda = []() {
-            return nullptr;
-        };
-        wrappedValue->pointerValueLambda = [fun]() {
-            return fun;
-        };
-    // Global
+        wrappedValue->valueLambda = []() { return nullptr; };
+        wrappedValue->pointerValueLambda = [fun]() { return fun; };
+        // Global
     } else if (llvm::GlobalVariable *global = llvm::dyn_cast<llvm::GlobalVariable>(value)) {
         wrappedValue->valueLambda = [global, valueType]() {
-            llvm::LoadInst *load = WrappedValue::builder.lock()->CreateLoad(global->getValueType(), global, format("ld_wrp-{}", string(global->getName())));
+            llvm::LoadInst *load =
+                WrappedValue::builder.lock()->CreateLoad(global->getValueType(), global, format("ld_wrp-{}", string(global->getName())));
             if (shared_ptr<ValueTypePtr> valueTypePtr = dynamic_pointer_cast<ValueTypePtr>(valueType))
                 load->setVolatile(valueTypePtr->getIsVolatile());
             return load;
         };
-        wrappedValue->pointerValueLambda = [global]() {
-            return global;
-        };
-    // Constant
+        wrappedValue->pointerValueLambda = [global]() { return global; };
+        // Constant
     } else if (llvm::Constant *constant = llvm::dyn_cast<llvm::Constant>(value)) {
         if (value->getType()->isVoidTy()) {
             return WrappedValue::wrappedNone(value->getType(), valueType);
         }
-        wrappedValue->valueLambda = [constant]() {
-            return constant;
-        };
+        wrappedValue->valueLambda = [constant]() { return constant; };
         wrappedValue->pointerValueLambda = [constant]() {
             return new llvm::GlobalVariable(
                 *WrappedValue::llvmModule.lock(),
@@ -119,11 +99,9 @@ shared_ptr<WrappedValue> WrappedValue::wrappedValue(llvm::Value *value, shared_p
                 constant
             );
         };
-    // Value
+        // Value
     } else {
-        wrappedValue->valueLambda = [value]() {
-            return value;
-        };
+        wrappedValue->valueLambda = [value]() { return value; };
         wrappedValue->pointerValueLambda = [value, valueType]() {
             llvm::AllocaInst *allocaInst = WrappedValue::buildAlloca(value->getType(), "a_wrp");
             llvm::StoreInst *store = WrappedValue::builder.lock()->CreateStore(value, allocaInst);
@@ -144,14 +122,13 @@ shared_ptr<WrappedValue> WrappedValue::wrappedPointerValue(llvm::Value *pointerV
     wrappedValue->valueType = pointeeValueType;
 
     wrappedValue->valueLambda = [pointeeType, pointerValue, pointeeValueType]() {
-        llvm::LoadInst *load = WrappedValue::builder.lock()->CreateLoad(pointeeType, pointerValue, format("ld_wrp-{}", string(pointerValue->getName())));
+        llvm::LoadInst *load =
+            WrappedValue::builder.lock()->CreateLoad(pointeeType, pointerValue, format("ld_wrp-{}", string(pointerValue->getName())));
         if (pointeeValueType->isPtr())
             load->setVolatile(pointeeValueType->toPtr()->getIsVolatile());
         return load;
     };
-    wrappedValue->pointerValueLambda = [pointerValue]() {
-        return pointerValue;
-    };
+    wrappedValue->pointerValueLambda = [pointerValue]() { return pointerValue; };
 
     return wrappedValue;
 }
@@ -159,12 +136,8 @@ shared_ptr<WrappedValue> WrappedValue::wrappedPointerValue(llvm::Value *pointerV
 shared_ptr<WrappedValue> WrappedValue::wrappedUIntValue(llvm::Type *type, uint64_t value, shared_ptr<ValueType> valueType) {
     shared_ptr<WrappedValue> wrappedValue = make_shared<WrappedValue>();
 
-    wrappedValue->valueLambda = [type, value]() {
-        return llvm::ConstantInt::get(type, value, false);
-    };
-    wrappedValue->pointerValueLambda = [type, value]() {
-        return llvm::ConstantInt::get(type, value, false);
-    };
+    wrappedValue->valueLambda = [type, value]() { return llvm::ConstantInt::get(type, value, false); };
+    wrappedValue->pointerValueLambda = [type, value]() { return llvm::ConstantInt::get(type, value, false); };
 
     wrappedValue->type = type;
     wrappedValue->valueType = valueType;
@@ -175,12 +148,8 @@ shared_ptr<WrappedValue> WrappedValue::wrappedUIntValue(llvm::Type *type, uint64
 shared_ptr<WrappedValue> WrappedValue::wrappedNone(llvm::Type *type, shared_ptr<ValueType> valueType) {
     shared_ptr<WrappedValue> wrappedValue = make_shared<WrappedValue>();
 
-    wrappedValue->valueLambda = [type]() {
-        return llvm::UndefValue::get(type);
-    };
-    wrappedValue->pointerValueLambda = [type]() {
-        return llvm::UndefValue::get(type);
-    };
+    wrappedValue->valueLambda = [type]() { return llvm::UndefValue::get(type); };
+    wrappedValue->pointerValueLambda = [type]() { return llvm::UndefValue::get(type); };
 
     wrappedValue->type = type;
     wrappedValue->valueType = valueType;
@@ -209,9 +178,7 @@ std::shared_ptr<WrappedValue> WrappedValue::wrappedBit(llvm::Value *value, llvm:
         return WrappedValue::builder.lock()->CreateICmpEQ(andValue, maskValue);
     };
 
-    wrappedValue->pointerValueLambda = [pointerValue]() {
-        return pointerValue;
-    };
+    wrappedValue->pointerValueLambda = [pointerValue]() { return pointerValue; };
 
     wrappedValue->type = WrappedValue::llvmTypeForValueType(ValueTypeSimple::BOOL, true);
     wrappedValue->valueType = ValueTypeSimple::BOOL;
@@ -294,4 +261,4 @@ bool WrappedValue::isBit() const {
 weak_ptr<llvm::Module> WrappedValue::llvmModule;
 weak_ptr<llvm::IRBuilder<>> WrappedValue::builder;
 function<llvm::Type *(shared_ptr<ValueType>, bool)> WrappedValue::llvmTypeForValueType;
-function<llvm::AllocaInst *(llvm::Type*, string)> WrappedValue::buildAlloca;
+function<llvm::AllocaInst *(llvm::Type *, string)> WrappedValue::buildAlloca;

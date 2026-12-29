@@ -6,14 +6,8 @@ using namespace std;
 
 // MARK: - Public
 
-StatementBlobDeclaration::StatementBlobDeclaration(
-    bool isVisibleOutside,
-    shared_ptr<SymbolName> symbolName,
-    shared_ptr<Location> location
-):
-Statement(StatementKind::BLOB_DECLARATION, location),
-isVisibleOutside(isVisibleOutside),
-symbolName(symbolName) { }
+StatementBlobDeclaration::StatementBlobDeclaration(bool isVisibleOutside, shared_ptr<SymbolName> symbolName, shared_ptr<Location> location):
+Statement(StatementKind::BLOB_DECLARATION, location), isVisibleOutside(isVisibleOutside), symbolName(symbolName) { }
 
 bool StatementBlobDeclaration::getIsVisibleOutside() const {
     return isVisibleOutside;

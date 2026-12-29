@@ -24,10 +24,15 @@ enum class ErrorKind {
 
 class Error {
 public:
-    static std::shared_ptr<Error> error(std::shared_ptr<Location> location, const std::string &message); 
+    static std::shared_ptr<Error> error(std::shared_ptr<Location> location, const std::string &message);
 
     static std::shared_ptr<Error> lexerError(std::shared_ptr<Location> location, const std::string &lexme);
-    static std::shared_ptr<Error> parserError(std::shared_ptr<Token> actualToken, std::optional<TokenKind> expectedTokenKind, const std::optional<Parsee> &expectedParsee, const std::optional<std::string> &message);
+    static std::shared_ptr<Error> parserError(
+        std::shared_ptr<Token> actualToken,
+        std::optional<TokenKind> expectedTokenKind,
+        const std::optional<Parsee> &expectedParsee,
+        const std::optional<std::string> &message
+    );
 
     static std::shared_ptr<Error> builderFunctionError(const std::string &funtionName, const std::string &message);
     static std::shared_ptr<Error> builderModuleError(const std::string &moduleName, const std::string &message);
@@ -48,8 +53,8 @@ public:
     std::shared_ptr<ValueType> getFirstType() const;
     std::shared_ptr<ValueType> getSecondType() const;
     std::optional<ExpressionUnaryOperation> getUnaryOperation() const;
-    std::optional<ExpressionBinaryOperation> getBinaryOperation() const ;
-    std::optional<std::string> getIdentifier()const;
+    std::optional<ExpressionBinaryOperation> getBinaryOperation() const;
+    std::optional<std::string> getIdentifier() const;
 
     std::optional<std::string> getFunctionName() const;
     std::optional<std::string> getModuleName() const;

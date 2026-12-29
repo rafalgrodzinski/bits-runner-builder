@@ -5,13 +5,9 @@
 
 class SymbolName;
 
-class StatementProtoDeclaration: public Statement {
+class StatementProtoDeclaration : public Statement {
 public:
-    StatementProtoDeclaration(
-        bool isVisibleOutside,
-        std::shared_ptr<SymbolName> symbolName,
-        std::shared_ptr<Location> location
-    );
+    StatementProtoDeclaration(bool isVisibleOutside, std::shared_ptr<SymbolName> symbolName, std::shared_ptr<Location> location);
 
     bool getIsVisibleOutside() const;
     std::shared_ptr<SymbolName> getSymbolName() const;

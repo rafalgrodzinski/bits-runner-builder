@@ -5,8 +5,7 @@
 using namespace std;
 
 Pattern::Pattern(shared_ptr<ValueType> valueType, shared_ptr<Location> location):
-location(location),
-valueType(valueType) { }
+location(location), valueType(valueType) { }
 
 std::shared_ptr<Location> Pattern::getLocation() const {
     return location;

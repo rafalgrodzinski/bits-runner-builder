@@ -39,8 +39,8 @@
 #include "Parser/Expression/ExpressionValue.h"
 
 #include "Parser/ValueType/ValueType.h"
-#include "Parser/ValueType/ValueTypeBoxed.h"
 #include "Parser/ValueType/ValueTypeBlob.h"
+#include "Parser/ValueType/ValueTypeBoxed.h"
 #include "Parser/ValueType/ValueTypeComposite.h"
 #include "Parser/ValueType/ValueTypeData.h"
 #include "Parser/ValueType/ValueTypeEnumField.h"
@@ -62,10 +62,7 @@ ModuleBuilder::ModuleBuilder(
     llvm::CallingConv::ID callingConvention,
     shared_ptr<Module> module
 ):
-defaultModuleName(defaultModuleName),
-archType(archType),
-callingConvention(callingConvention),
-module(module) {
+defaultModuleName(defaultModuleName), archType(archType), callingConvention(callingConvention), module(module) {
     int intSize = dataLayout.getLargestLegalIntTypeSizeInBits();
     int pointerSize = dataLayout.getPointerSizeInBits();
 
@@ -110,12 +107,8 @@ module(module) {
     WrappedValue::setup(
         llvmModule,
         builder,
-        [this](shared_ptr<ValueType> valueType, bool shouldUnbox) {
-            return llvmTypeForValueType(valueType, shouldUnbox);
-        },
-        [this](llvm::Type* type, string identifier) {
-            return buildAlloca(type, identifier);
-        }
+        [this](shared_ptr<ValueType> valueType, bool shouldUnbox) { return llvmTypeForValueType(valueType, shouldUnbox); },
+        [this](llvm::Type *type, string identifier) { return buildAlloca(type, identifier); }
     );
 }
 
@@ -269,7 +262,7 @@ void ModuleBuilder::buildStatement(shared_ptr<StatementBlob> statementBlob) {
     // Generate types for body
     vector<string> fieldNames;
     vector<llvm::Type *> types;
-    for (const pair<string, shared_ptr<ValueType>> &field: statementBlob->getFields()) {
+    for (const pair<string, shared_ptr<ValueType>> &field : statementBlob->getFields()) {
         fieldNames.push_back(field.first);
         llvm::Type *type = llvmTypeForValueType(field.second);
         if (type == nullptr)
@@ -362,7 +355,7 @@ void ModuleBuilder::buildStatement(shared_ptr<StatementFunction> statementFuncti
     scope->pushLevel();
 
     // build arguments
-    for (int i=0; i<statementFunction->getArguments().size(); i++) {
+    for (int i = 0; i < statementFunction->getArguments().size(); i++) {
         pair<string, shared_ptr<ValueType>> argument = statementFunction->getArguments().at(i);
 
         llvm::Argument *funArgument = fun->getArg(i);
@@ -377,10 +370,7 @@ void ModuleBuilder::buildStatement(shared_ptr<StatementFunction> statementFuncti
         if (shared_ptr<ValueTypePtr> valueTypePtr = dynamic_pointer_cast<ValueTypePtr>(argument.second))
             store->setVolatile(valueTypePtr->getIsVolatile());
 
-        scope->setWrappedValue(
-            argument.first,
-            WrappedValue::wrappedValue(alloca, argument.second)
-        );
+        scope->setWrappedValue(argument.first, WrappedValue::wrappedValue(alloca, argument.second));
     }
 
     // build function body
@@ -399,7 +389,7 @@ void ModuleBuilder::buildStatement(shared_ptr<StatementFunction> statementFuncti
     builder->SetInsertPoint(this->currentInitBlock);
     builder->CreateBr(bodyBlock);
 
-    builder->SetInsertPoint((llvm::BasicBlock*)nullptr);
+    builder->SetInsertPoint((llvm::BasicBlock *)nullptr);
     this->currentInitBlock = nullptr;
 
     // Set attributes
@@ -439,9 +429,9 @@ void ModuleBuilder::buildStatement(shared_ptr<StatementFunctionDeclaration> stat
         return;
 
     // linkage
-    llvm::GlobalValue::LinkageTypes funLinkage = statementFunctionDeclaration->getIsVisibleOutside() ?
-        llvm::GlobalValue::LinkageTypes::ExternalLinkage :
-        llvm::GlobalValue::LinkageTypes::InternalLinkage;
+    llvm::GlobalValue::LinkageTypes funLinkage = statementFunctionDeclaration->getIsVisibleOutside()
+                                                     ? llvm::GlobalValue::LinkageTypes::ExternalLinkage
+                                                     : llvm::GlobalValue::LinkageTypes::InternalLinkage;
 
     // build function declaration
     llvm::FunctionType *funType = llvm::FunctionType::get(funReturnType, funArgTypes, false);
@@ -522,7 +512,8 @@ void ModuleBuilder::buildStatement(shared_ptr<StatementProto> statementProto) {
 
     // then pointers to all the variables
     for (shared_ptr<StatementVariableDeclaration> statementVariableDeclaration : statementProto->getStatementVariableDeclarations()) {
-        shared_ptr<ValueType> valueType = make_shared<ValueTypePtr>(statementVariableDeclaration->getValueType(), false, statementVariableDeclaration->getLocation());
+        shared_ptr<ValueType> valueType =
+            make_shared<ValueTypePtr>(statementVariableDeclaration->getValueType(), false, statementVariableDeclaration->getLocation());
         members.push_back(pair(statementVariableDeclaration->getIdentifier(), valueType));
         llvm::Type *type = llvmTypeForValueType(valueType);
         if (type == nullptr)
@@ -532,7 +523,8 @@ void ModuleBuilder::buildStatement(shared_ptr<StatementProto> statementProto) {
 
     // and then pointers to the functions
     for (shared_ptr<StatementFunctionDeclaration> statementFunctionDeclaration : statementProto->getStatementFunctionDeclarations()) {
-        shared_ptr<ValueType> valueType = make_shared<ValueTypePtr>(statementFunctionDeclaration->getValueType(), false, statementFunctionDeclaration->getLocation());
+        shared_ptr<ValueType> valueType =
+            make_shared<ValueTypePtr>(statementFunctionDeclaration->getValueType(), false, statementFunctionDeclaration->getLocation());
         members.push_back(pair(statementFunctionDeclaration->getName(), valueType));
         llvm::Type *type = llvmTypeForValueType(valueType);
         if (type == nullptr)
@@ -574,12 +566,8 @@ void ModuleBuilder::buildStatement(shared_ptr<StatementRawFunction> statementRaw
 
     // build function declaration & body
     llvm::FunctionType *funType = llvm::FunctionType::get(funReturnType, funArgumentTypes, false);
-    if(llvm::InlineAsm::verify(funType, constraints)) {
-        markErrorInvalidConstraints(
-            statementRawFunction->getLocation(),
-            statementRawFunction->getGlobalName(),
-            constraints
-        );
+    if (llvm::InlineAsm::verify(funType, constraints)) {
+        markErrorInvalidConstraints(statementRawFunction->getLocation(), statementRawFunction->getGlobalName(), constraints);
         return;
     }
     llvm::InlineAsm *rawFun;
@@ -594,13 +582,7 @@ void ModuleBuilder::buildStatement(shared_ptr<StatementRawFunction> statementRaw
             llvm::InlineAsm::AsmDialect::AD_Intel
         );
     } else {
-        rawFun = llvm::InlineAsm::get(
-            funType,
-            statementRawFunction->getRawSource(),
-            constraints,
-            true,
-            false
-        );
+        rawFun = llvm::InlineAsm::get(funType, statementRawFunction->getRawSource(), constraints, true, false);
     }
 
     scope->setInlineAsm(statementRawFunction->getGlobalName(), rawFun);
@@ -698,9 +680,9 @@ void ModuleBuilder::buildStatement(shared_ptr<StatementVariableDeclaration> stat
         return;
 
     // linkage
-    llvm::GlobalValue::LinkageTypes linkage = statementVariableDeclaration->getIsVisibleOutside()  ?
-        llvm::GlobalValue::LinkageTypes::ExternalLinkage :
-        llvm::GlobalValue::LinkageTypes::InternalLinkage;
+    llvm::GlobalValue::LinkageTypes linkage = statementVariableDeclaration->getIsVisibleOutside()
+                                                  ? llvm::GlobalValue::LinkageTypes::ExternalLinkage
+                                                  : llvm::GlobalValue::LinkageTypes::InternalLinkage;
 
     llvm::GlobalVariable *global = new llvm::GlobalVariable(*llvmModule, type, false, linkage, nullptr, symbolName);
 
@@ -720,10 +702,7 @@ void ModuleBuilder::buildLocalVariable(shared_ptr<StatementVariable> statementVa
     shared_ptr<WrappedValue> wrappedValue = WrappedValue::wrappedValue(alloca, statementVariable->getValueType());
 
     // try registering new variable in scope
-    scope->setWrappedValue(
-        statementVariable->getGlobalIdentifier(),
-        wrappedValue
-    );
+    scope->setWrappedValue(statementVariable->getGlobalIdentifier(), wrappedValue);
 
     if (shared_ptr<Expression> valueExpression = statementVariable->getExpression()) {
         buildAssignment(wrappedValue, valueExpression);
@@ -762,10 +741,7 @@ void ModuleBuilder::buildGlobalVariable(shared_ptr<StatementVariable> statementV
     llvm::GlobalVariable *global = new llvm::GlobalVariable(*llvmModule, type, false, linkage, constantValue, symbolName);
 
     // register
-    scope->setWrappedValue(
-        statementVariable->getGlobalIdentifier(),
-        WrappedValue::wrappedValue(global, statementVariable->getValueType())
-    );
+    scope->setWrappedValue(statementVariable->getGlobalIdentifier(), WrappedValue::wrappedValue(global, statementVariable->getValueType()));
 }
 
 void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue, shared_ptr<Expression> valueExpression) {
@@ -778,17 +754,20 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
             // data <- { }
             // copy values from literal expression into an allocated array
             case ExpressionKind::COMPOSITE_LITERAL: {
-                vector<shared_ptr<Expression>> valueExpressions = dynamic_pointer_cast<ExpressionCompositeLiteral>(valueExpression)->getExpressions();
+                vector<shared_ptr<Expression>> valueExpressions =
+                    dynamic_pointer_cast<ExpressionCompositeLiteral>(valueExpression)->getExpressions();
                 int sourceCount = valueExpressions.size();
                 int targetCount = targetWrappedValue->getArrayType()->getNumElements();
                 int count = min(sourceCount, targetCount);
-                for (int i=0; i<count; i++) {
-                    llvm::Value *index[] = {
-                        builder->getInt32(0),
-                        builder->getInt32(i)
-                    };
+                for (int i = 0; i < count; i++) {
+                    llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(i)};
                     llvm::Value *targetPointerValue = targetWrappedValue->getPointerValue();
-                    llvm::Value *targetPtr = builder->CreateGEP(targetWrappedValue->getType(), targetPointerValue, index, format("gep_data-{}", string(targetPointerValue->getName())));
+                    llvm::Value *targetPtr = builder->CreateGEP(
+                        targetWrappedValue->getType(),
+                        targetPointerValue,
+                        index,
+                        format("gep_data-{}", string(targetPointerValue->getName()))
+                    );
                     llvm::Value *sourceValue = wrappedValueForExpression(valueExpressions.at(i))->getValue();
                     if (sourceValue == nullptr)
                         return;
@@ -800,10 +779,10 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
             }
             // data <- ?
             // copy each value from one allocated array to another allocated array
-            case ExpressionKind::VALUE: // data <- data
+            case ExpressionKind::VALUE:   // data <- data
             case ExpressionKind::CHAINED: // data <- .val
             case ExpressionKind::IF_ELSE: // data <- if else
-            case ExpressionKind::CALL: { // data <- function()
+            case ExpressionKind::CALL: {  // data <- function()
                 shared_ptr<WrappedValue> sourceWrappedValue;
 
                 if (valueExpression->getKind() == ExpressionKind::VALUE) {
@@ -844,25 +823,28 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
                 return;
             }
         }
-    // blob
+        // blob
     } else if (targetWrappedValue->isBlobStruct()) {
         switch (valueExpression->getKind()) {
             // blob <- { }
             case ExpressionKind::COMPOSITE_LITERAL: {
-                vector<shared_ptr<Expression>> valueExpressions = dynamic_pointer_cast<ExpressionCompositeLiteral>(valueExpression)->getExpressions();
+                vector<shared_ptr<Expression>> valueExpressions =
+                    dynamic_pointer_cast<ExpressionCompositeLiteral>(valueExpression)->getExpressions();
                 int membersCount = targetWrappedValue->getStructType()->getStructNumElements();
-                for (int i=0; i<membersCount; i++) {
-                    llvm::Value *index[] = {
-                        builder->getInt32(0),
-                        builder->getInt32(i)
-                    };
+                for (int i = 0; i < membersCount; i++) {
+                    llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(i)};
                     shared_ptr<WrappedValue> wrappedSourceValue = wrappedValueForExpression(valueExpressions.at(i));
                     if (wrappedSourceValue == nullptr) {
                         markErrorInvalidType(valueExpression->getValueType()->getLocation());
                         return;
                     }
                     llvm::Value *targetPointerValue = targetWrappedValue->getPointerValue();
-                    llvm::Value *targetMember = builder->CreateGEP(targetWrappedValue->getType(), targetPointerValue, index, format("gep_blob-{}", string(targetPointerValue->getName())));
+                    llvm::Value *targetMember = builder->CreateGEP(
+                        targetWrappedValue->getType(),
+                        targetPointerValue,
+                        index,
+                        format("gep_blob-{}", string(targetPointerValue->getName()))
+                    );
                     llvm::StoreInst *store = builder->CreateStore(wrappedSourceValue->getValue(), targetMember);
                     if (shared_ptr<ValueTypePtr> valueTypePtr = dynamic_pointer_cast<ValueTypePtr>(targetWrappedValue->getValueType()))
                         store->setVolatile(valueTypePtr->getIsVolatile());
@@ -870,10 +852,10 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
                 break;
             }
             // blob <- ?
-            case ExpressionKind::VALUE: // blob <- blob
+            case ExpressionKind::VALUE:   // blob <- blob
             case ExpressionKind::CHAINED: // blob <- .val
             case ExpressionKind::IF_ELSE: // blob <- if else
-            case ExpressionKind::CALL: { // blob <- function()
+            case ExpressionKind::CALL: {  // blob <- function()
                 shared_ptr<WrappedValue> sourceWrappedValue = wrappedValueForExpression(valueExpression);
                 if (sourceWrappedValue == nullptr)
                     return;
@@ -893,21 +875,23 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
                 break;
             }
         }
-    // enum
+        // enum
     } else if (targetWrappedValue->isEnumStruct()) {
         switch (valueExpression->getKind()) {
             // enum <- { }
             case ExpressionKind::COMPOSITE_LITERAL: {
-                vector<shared_ptr<Expression>> valueExpressions = dynamic_pointer_cast<ExpressionCompositeLiteral>(valueExpression)->getExpressions();
+                vector<shared_ptr<Expression>> valueExpressions =
+                    dynamic_pointer_cast<ExpressionCompositeLiteral>(valueExpression)->getExpressions();
                 if (valueExpressions.size() > 1) {
                     markErrorInvalidType(valueExpression->getLocation());
                     return;
                 }
 
                 // store tag
-                shared_ptr<ValueTypeEnumField> valueTypeEnumField = dynamic_pointer_cast<ValueTypeEnumField>(targetWrappedValue->getValueType());
-                
-                vector<llvm::Constant*> values;
+                shared_ptr<ValueTypeEnumField> valueTypeEnumField =
+                    dynamic_pointer_cast<ValueTypeEnumField>(targetWrappedValue->getValueType());
+
+                vector<llvm::Constant *> values;
                 // enum tag value
                 llvm::Constant *tagValue = scope->getEnumFieldTagValue(valueTypeEnumField->getEnumFieldSymbolName()->getGlobalName());
                 values.push_back(tagValue);
@@ -923,17 +907,19 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
 
                 // store payload
                 if (valueExpressions.size() == 1) {
-                    llvm::Value *index[] = {
-                        builder->getInt32(0),
-                        builder->getInt32(1)
-                    };
+                    llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(1)};
                     shared_ptr<WrappedValue> wrappedSourceValue = wrappedValueForExpression(valueExpressions.at(0));
                     if (wrappedSourceValue == nullptr) {
                         markErrorInvalidType(valueExpression->getValueType()->getLocation());
                         return;
                     }
                     llvm::Value *targetPointerValue = targetWrappedValue->getPointerValue();
-                    llvm::Value *targetMember = builder->CreateGEP(targetWrappedValue->getType(), targetPointerValue, index, format("gep_enum-{}", string(targetPointerValue->getName())));
+                    llvm::Value *targetMember = builder->CreateGEP(
+                        targetWrappedValue->getType(),
+                        targetPointerValue,
+                        index,
+                        format("gep_enum-{}", string(targetPointerValue->getName()))
+                    );
                     llvm::StoreInst *store = builder->CreateStore(wrappedSourceValue->getValue(), targetMember);
                     if (shared_ptr<ValueTypePtr> valueTypePtr = dynamic_pointer_cast<ValueTypePtr>(targetWrappedValue->getValueType()))
                         store->setVolatile(valueTypePtr->getIsVolatile());
@@ -941,10 +927,10 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
                 break;
             }
             // enum <- ?
-            case ExpressionKind::VALUE: // enum <- enum
+            case ExpressionKind::VALUE:   // enum <- enum
             case ExpressionKind::CHAINED: // enum <- .val
             case ExpressionKind::IF_ELSE: // enum <- if else
-            case ExpressionKind::CALL: { // enum <- function()
+            case ExpressionKind::CALL: {  // enum <- function()
                 shared_ptr<WrappedValue> sourceWrappedValue = wrappedValueForExpression(valueExpression);
                 if (sourceWrappedValue == nullptr)
                     return;
@@ -965,24 +951,30 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
                 break;
             }
         }
-    // proto
+        // proto
     } else if (targetWrappedValue->isProtoStruct()) {
         switch (valueExpression->getKind()) {
             // proto <- { }
             case ExpressionKind::COMPOSITE_LITERAL: {
-                vector<shared_ptr<Expression>> valueExpressions = dynamic_pointer_cast<ExpressionCompositeLiteral>(valueExpression)->getExpressions();
+                vector<shared_ptr<Expression>> valueExpressions =
+                    dynamic_pointer_cast<ExpressionCompositeLiteral>(valueExpression)->getExpressions();
                 shared_ptr<WrappedValue> sourceWrappedValue = wrappedValueForExpression(valueExpressions.at(0));
-                string sourceBlobName = dynamic_pointer_cast<ValueTypeBlob>(dynamic_pointer_cast<ValueTypePtr>(sourceWrappedValue->getValueType())->getPointeeValueType())->getSymbolName()->getGlobalName();
+                string sourceBlobName = dynamic_pointer_cast<ValueTypeBlob>(
+                                            dynamic_pointer_cast<ValueTypePtr>(sourceWrappedValue->getValueType())->getPointeeValueType()
+                )
+                                            ->getSymbolName()
+                                            ->getGlobalName();
                 llvm::StructType *sourceStructType = scope->getStructType(sourceBlobName);
                 llvm::Value *sourcePointerValue = sourceWrappedValue->getValue();
                 if (sourcePointerValue == nullptr)
                     return;
 
-                string targetProtoName = dynamic_pointer_cast<ValueTypeProto>(targetWrappedValue->getValueType())->getSymbolName()->getGlobalName();
+                string targetProtoName =
+                    dynamic_pointer_cast<ValueTypeProto>(targetWrappedValue->getValueType())->getSymbolName()->getGlobalName();
                 auto targetProtoMembers = *scope->getProtoStructMembers(targetProtoName);
 
                 int targetMembersCount = targetWrappedValue->getStructType()->getStructNumElements();
-                for (int i=0; i<targetMembersCount; i++) {
+                for (int i = 0; i < targetMembersCount; i++) {
                     llvm::Value *sourceValue;
                     if (i == 0) {
                         // first index should be pointer to the implementing blob
@@ -993,21 +985,15 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
                         if (dynamic_pointer_cast<ValueTypePtr>(targetMember.second)->getPointeeValueType()->isFun()) {
                             string sourceFunctionName = format("{}.{}", sourceBlobName, targetMember.first);
                             sourceValue = scope->getFunction(sourceFunctionName);
-                        // otherwise figure out index and copy value from the source struct
+                            // otherwise figure out index and copy value from the source struct
                         } else {
                             int sourceMemberIndex = *scope->getStructMemberIndex(sourceBlobName, targetMember.first);
-                            llvm::Value *sourceIndex[] = {
-                                builder->getInt32(0),
-                                builder->getInt32(sourceMemberIndex)
-                            };
+                            llvm::Value *sourceIndex[] = {builder->getInt32(0), builder->getInt32(sourceMemberIndex)};
                             sourceValue = builder->CreateGEP(sourceStructType, sourcePointerValue, sourceIndex);
                         }
                     }
 
-                    llvm::Value *targetIndex[] = {
-                        builder->getInt32(0),
-                        builder->getInt32(i)
-                    };
+                    llvm::Value *targetIndex[] = {builder->getInt32(0), builder->getInt32(i)};
                     llvm::StructType *targetStructType = targetWrappedValue->getStructType();
                     llvm::Value *targetMember = builder->CreateGEP(targetStructType, targetWrappedValue->getPointerValue(), targetIndex);
                     llvm::StoreInst *store = builder->CreateStore(sourceValue, targetMember);
@@ -1017,10 +1003,10 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
                 break;
             }
             // proto <- ?
-            case ExpressionKind::VALUE: // proto <- proto
+            case ExpressionKind::VALUE:   // proto <- proto
             case ExpressionKind::CHAINED: // proto <- .val
             case ExpressionKind::IF_ELSE: // proto <- if else
-            case ExpressionKind::CALL: { // proto <- function()
+            case ExpressionKind::CALL: {  // proto <- function()
                 shared_ptr<WrappedValue> sourceWrappedValue = wrappedValueForExpression(valueExpression);
                 if (sourceWrappedValue == nullptr)
                     return;
@@ -1040,12 +1026,13 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
                 break;
             }
         }
-    // ptr
+        // ptr
     } else if (targetWrappedValue->getValueType()->getKind() == ValueTypeKind::PTR) {
         switch (valueExpression->getKind()) {
             // ptr <- { }
             case ExpressionKind::COMPOSITE_LITERAL: {
-                vector<shared_ptr<Expression>> valueExpressions = dynamic_pointer_cast<ExpressionCompositeLiteral>(valueExpression)->getExpressions();
+                vector<shared_ptr<Expression>> valueExpressions =
+                    dynamic_pointer_cast<ExpressionCompositeLiteral>(valueExpression)->getExpressions();
                 if (valueExpressions.size() != 1) {
                     markErrorInvalidAssignment(valueExpression->getLocation());
                     break;
@@ -1062,10 +1049,10 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
                 break;
             }
             // ptr <- ?
-            case ExpressionKind::VALUE: // ptr <- ptr
+            case ExpressionKind::VALUE:   // ptr <- ptr
             case ExpressionKind::CHAINED: // ptr <- .val
             case ExpressionKind::IF_ELSE: // ptr <- if else
-            case ExpressionKind::CALL: { // ptr <- function()
+            case ExpressionKind::CALL: {  // ptr <- function()
                 shared_ptr<WrappedValue> wrappedSourceValue = wrappedValueForExpression(valueExpression);
                 if (wrappedSourceValue == nullptr) {
                     markErrorInvalidAssignment(valueExpression->getLocation());
@@ -1081,7 +1068,7 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
                 break;
             }
         }
-    // bit
+        // bit
     } else if (targetWrappedValue->isBit()) {
         llvm::Value *bitAccessValue = targetWrappedValue->getBitAccessValue();
         llvm::Value *bitIndexValue = targetWrappedValue->getBitIndexValue();
@@ -1140,17 +1127,17 @@ void ModuleBuilder::buildAssignment(shared_ptr<WrappedValue> targetWrappedValue,
         // Merge block
         fun->insert(fun->end(), mergeBlock);
         builder->SetInsertPoint(mergeBlock);
-    // simple
+        // simple
     } else {
         switch (valueExpression->getKind()) {
-            case ExpressionKind::BINARY: // simple <- binary expression
-            case ExpressionKind::CALL: // simple <- function()
-            case ExpressionKind::CHAINED: // simple <- .val
+            case ExpressionKind::BINARY:   // simple <- binary expression
+            case ExpressionKind::CALL:     // simple <- function()
+            case ExpressionKind::CHAINED:  // simple <- .val
             case ExpressionKind::GROUPING: // simple <- ( expression )
-            case ExpressionKind::IF_ELSE: // simple <- if else
-            case ExpressionKind::LITERAL: // simple <- literal
+            case ExpressionKind::IF_ELSE:  // simple <- if else
+            case ExpressionKind::LITERAL:  // simple <- literal
             case ExpressionKind::MATCH:
-            case ExpressionKind::UNARY: // simple <- unary expression
+            case ExpressionKind::UNARY:   // simple <- unary expression
             case ExpressionKind::VALUE: { // simple <- var
                 shared_ptr<WrappedValue> sourceWrappedValue = wrappedValueForExpression(valueExpression);
                 if (sourceWrappedValue == nullptr)
@@ -1187,7 +1174,6 @@ llvm::AllocaInst *ModuleBuilder::buildAlloca(llvm::Type *type, const string &ide
 
     return alloca;
 }
-
 
 // Expressions
 
@@ -1235,53 +1221,53 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
     bool isAnd = expressionBinary->getOperation() == ExpressionBinaryOperation::AND;
     bool isOr = expressionBinary->getOperation() == ExpressionBinaryOperation::OR;
     if (isLocal && (isAnd || isOr)) {
-            llvm::Function *fun = builder->GetInsertBlock()->getParent();
+        llvm::Function *fun = builder->GetInsertBlock()->getParent();
 
-            llvm::BasicBlock *leftBlock;
-            llvm::BasicBlock *rightBlock = llvm::BasicBlock::Create(*context, "andRightBlock");
-            llvm::BasicBlock *mergeBlock = llvm::BasicBlock::Create(*context, "andMergeBlock");
+        llvm::BasicBlock *leftBlock;
+        llvm::BasicBlock *rightBlock = llvm::BasicBlock::Create(*context, "andRightBlock");
+        llvm::BasicBlock *mergeBlock = llvm::BasicBlock::Create(*context, "andMergeBlock");
 
-            // Left
-            shared_ptr<WrappedValue> leftWrappedValue = wrappedValueForExpression(expressionBinary->getLeft());
-            if (leftWrappedValue == nullptr)
-                return nullptr;
-            llvm::Value *leftValue = leftWrappedValue->getValue();
-            leftBlock = builder->GetInsertBlock();
-            if (leftValue == nullptr)
-                return nullptr;
+        // Left
+        shared_ptr<WrappedValue> leftWrappedValue = wrappedValueForExpression(expressionBinary->getLeft());
+        if (leftWrappedValue == nullptr)
+            return nullptr;
+        llvm::Value *leftValue = leftWrappedValue->getValue();
+        leftBlock = builder->GetInsertBlock();
+        if (leftValue == nullptr)
+            return nullptr;
 
-            if (isAnd) {
-                builder->CreateCondBr(leftValue, rightBlock, mergeBlock);
-            } else {
-                builder->CreateCondBr(leftValue, mergeBlock, rightBlock);
-            }
+        if (isAnd) {
+            builder->CreateCondBr(leftValue, rightBlock, mergeBlock);
+        } else {
+            builder->CreateCondBr(leftValue, mergeBlock, rightBlock);
+        }
 
-            // Right
-            fun->insert(fun->end(), rightBlock);
-            builder->SetInsertPoint(rightBlock);
-            shared_ptr<WrappedValue> rightWrappedValue = wrappedValueForExpression(expressionBinary->getRight());
-            if (rightWrappedValue == nullptr)
-                return nullptr;
-            llvm::Value *rightValue = rightWrappedValue->getValue();
-            if (rightValue == nullptr)
-                return nullptr;
-            builder->CreateBr(mergeBlock);
-            rightBlock = builder->GetInsertBlock();
+        // Right
+        fun->insert(fun->end(), rightBlock);
+        builder->SetInsertPoint(rightBlock);
+        shared_ptr<WrappedValue> rightWrappedValue = wrappedValueForExpression(expressionBinary->getRight());
+        if (rightWrappedValue == nullptr)
+            return nullptr;
+        llvm::Value *rightValue = rightWrappedValue->getValue();
+        if (rightValue == nullptr)
+            return nullptr;
+        builder->CreateBr(mergeBlock);
+        rightBlock = builder->GetInsertBlock();
 
-            // Merge
-            fun->insert(fun->end(), mergeBlock);
-            builder->SetInsertPoint(mergeBlock);
+        // Merge
+        fun->insert(fun->end(), mergeBlock);
+        builder->SetInsertPoint(mergeBlock);
 
-            // Phi
-            llvm::PHINode *phi = builder->CreatePHI(typeBool, 2, "andResult");
-            if (isAnd) {
-                phi->addIncoming(builder->getFalse(), leftBlock);
-            } else {
-                phi->addIncoming(builder->getTrue(), leftBlock);
-            }
-            phi->addIncoming(rightValue, rightBlock);
+        // Phi
+        llvm::PHINode *phi = builder->CreatePHI(typeBool, 2, "andResult");
+        if (isAnd) {
+            phi->addIncoming(builder->getFalse(), leftBlock);
+        } else {
+            phi->addIncoming(builder->getTrue(), leftBlock);
+        }
+        phi->addIncoming(rightValue, rightBlock);
 
-            return WrappedValue::wrappedValue(phi, expressionBinary->getValueType());
+        return WrappedValue::wrappedValue(phi, expressionBinary->getValueType());
     }
 
     // For all the other operations
@@ -1305,7 +1291,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
     if (leftSize > widenSize) {
         widenSize = leftSize;
         widenType = leftValue->getType();
-    } 
+    }
     if (rightSize > widenSize) {
         widenSize = rightSize;
         widenType = rightValue->getType();
@@ -1325,14 +1311,14 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
     // Convert pointers to int for pointer arithmetic
     if (leftValue->getType()->isPointerTy()) {
         leftValue = builder->CreatePtrToInt(leftValue, typePtrInt);
-    // Widden integers
+        // Widden integers
     } else if (leftSize < widenSize) {
         if (leftWrappedValue->getValueType()->isSignedInteger()) {
             leftValue = builder->CreateSExt(leftValue, widenType);
         } else {
             leftValue = builder->CreateZExt(leftValue, widenType);
         }
-    // For enums, extract values
+        // For enums, extract values
     } else if (leftWrappedValue->isEnumStruct()) {
         leftValue = builder->CreateExtractValue(leftValue, {0});
     }
@@ -1340,14 +1326,14 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
     // Convert pointers to int for pointer arithmetic
     if (rightValue->getType()->isPointerTy()) {
         rightValue = builder->CreatePtrToInt(rightValue, typePtrInt);
-    // Widden integers
+        // Widden integers
     } else if (rightSize < widenSize) {
         if (!expressionBinary->isBitwise() && rightWrappedValue->getValueType()->isSignedInteger()) {
             rightValue = builder->CreateSExt(rightValue, widenType);
         } else {
             rightValue = builder->CreateZExt(rightValue, widenType);
         }
-    // For enums, extract values
+        // For enums, extract values
     } else if (rightWrappedValue->isEnumStruct()) {
         rightValue = builder->CreateExtractValue(rightValue, {0});
     }
@@ -1431,13 +1417,13 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                 if (valueType->toData()->getElementValueType()->isFloat()) {
                     resultValue = builder->CreateFCmpOEQ(leftVectorValue, rightVectorValue);
                 } else {
-                    resultValue = builder->CreateICmpEQ(leftVectorValue, rightVectorValue); 
+                    resultValue = builder->CreateICmpEQ(leftVectorValue, rightVectorValue);
                 }
                 resultValue = builder->CreateAndReduce(resultValue);
-            // float = float
+                // float = float
             } else if (valueType->isFloat()) {
                 resultValue = builder->CreateFCmpOEQ(leftValue, rightValue);
-            // int = int
+                // int = int
             } else if (valueType->isInteger() || valueType->isBool() || valueType->isEnum()) {
                 resultValue = builder->CreateICmpEQ(leftValue, rightValue);
             }
@@ -1469,14 +1455,14 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                     resultValue = builder->CreateICmpNE(leftVectorValue, rightVectorValue);
                 }
                 resultValue = builder->CreateAndReduce(resultValue);
-            // float != float
+                // float != float
             } else if (valueType->isFloat()) {
                 resultValue = builder->CreateFCmpONE(leftValue, rightValue);
-            // int != int
+                // int != int
             } else {
                 resultValue = builder->CreateICmpNE(leftValue, rightValue);
             }
-            
+
             break;
         }
         case ExpressionBinaryOperation::LESS: {
@@ -1484,7 +1470,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                 resultValue = builder->CreateICmpULT(leftValue, rightValue);
             else if (valueType->isSignedInteger())
                 resultValue = builder->CreateICmpSLT(leftValue, rightValue);
-            else if(valueType->isFloat())
+            else if (valueType->isFloat())
                 resultValue = builder->CreateFCmpOLT(leftValue, rightValue);
             break;
         }
@@ -1493,7 +1479,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                 resultValue = builder->CreateICmpULE(leftValue, rightValue);
             else if (valueType->isSignedInteger())
                 resultValue = builder->CreateICmpSLE(leftValue, rightValue);
-            else if(valueType->isFloat())
+            else if (valueType->isFloat())
                 resultValue = builder->CreateFCmpOLE(leftValue, rightValue);
             break;
         }
@@ -1502,7 +1488,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                 resultValue = builder->CreateICmpUGT(leftValue, rightValue);
             else if (valueType->isSignedInteger())
                 resultValue = builder->CreateICmpSGT(leftValue, rightValue);
-            else if(valueType->isFloat())
+            else if (valueType->isFloat())
                 resultValue = builder->CreateFCmpOGT(leftValue, rightValue);
             break;
         }
@@ -1511,7 +1497,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                 resultValue = builder->CreateICmpUGE(leftValue, rightValue);
             else if (valueType->isSignedInteger())
                 resultValue = builder->CreateICmpSGE(leftValue, rightValue);
-            else if(valueType->isFloat())
+            else if (valueType->isFloat())
                 resultValue = builder->CreateFCmpOGE(leftValue, rightValue);
             break;
         }
@@ -1565,7 +1551,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
             expressionBinary->getLeft()->getValueType(),
             expressionBinary->getRight()->getValueType()
         );
-        return nullptr;  
+        return nullptr;
     }
 
     // convert back int to ptr if we did pointer arithmetic
@@ -1582,11 +1568,17 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
 
 shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<ExpressionCall> expressionCall) {
     if (llvm::Function *fun = scope->getFunction(expressionCall->getGlobalName())) {
-        return wrappedValueForCall(fun, fun->getFunctionType(), {}, expressionCall->getArgumentExpressions(), expressionCall->getValueType());
+        return wrappedValueForCall(
+            fun,
+            fun->getFunctionType(),
+            {},
+            expressionCall->getArgumentExpressions(),
+            expressionCall->getValueType()
+        );
     }
 
     if (llvm::InlineAsm *rawFun = scope->getInlineAsm(expressionCall->getGlobalName())) {
-        vector<llvm::Value *>argValues;
+        vector<llvm::Value *> argValues;
         for (shared_ptr<Expression> &argumentExpression : expressionCall->getArgumentExpressions()) {
             llvm::Value *argValue = wrappedValueForExpression(argumentExpression)->getValue();
             argValues.push_back(argValue);
@@ -1604,7 +1596,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
     shared_ptr<Expression> parentExpression;
 
     vector<shared_ptr<Expression>> chainExpressions = expressionChained->getChainExpressions();
-    for (int i=0; i<chainExpressions.size(); i++) {
+    for (int i = 0; i < chainExpressions.size(); i++) {
         shared_ptr<Expression> chainExpression = chainExpressions.at(i);
 
         // If the first expression is a cast, try doing a built-in on a type
@@ -1617,15 +1609,13 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
             }
             currentWrappedValue = wrappedValueForTypeBuiltIn(type, childExpressionValue);
             parentExpression = chainExpression;
-        // If first in chain is a composite, then next should be a cast
-        } else if (
-            currentWrappedValue == nullptr &&
-            chainExpressions.size() >= 2 &&
-            chainExpression->getKind() == ExpressionKind::COMPOSITE_LITERAL &&
-            chainExpressions.at(i+1)->getKind() == ExpressionKind::CAST
-        ) {
-            shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral = dynamic_pointer_cast<ExpressionCompositeLiteral>(chainExpression);
-            shared_ptr<ExpressionCast> expressionCast = dynamic_pointer_cast<ExpressionCast>(chainExpressions.at(i+1));
+            // If first in chain is a composite, then next should be a cast
+        } else if (currentWrappedValue == nullptr && chainExpressions.size() >= 2 &&
+                   chainExpression->getKind() == ExpressionKind::COMPOSITE_LITERAL &&
+                   chainExpressions.at(i + 1)->getKind() == ExpressionKind::CAST) {
+            shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral =
+                dynamic_pointer_cast<ExpressionCompositeLiteral>(chainExpression);
+            shared_ptr<ExpressionCast> expressionCast = dynamic_pointer_cast<ExpressionCast>(chainExpressions.at(i + 1));
 
             // create an anonymous variable
             llvm::Type *type = llvmTypeForValueType(expressionCast->getValueType(), false);
@@ -1637,23 +1627,24 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
 
             // skip one chain
             i++;
-        // Otherwise first in chain is treated as a single variable
+            // Otherwise first in chain is treated as a single variable
         } else if (currentWrappedValue == nullptr) {
             currentWrappedValue = wrappedValueForExpression(chainExpression);
             parentExpression = chainExpression;
             if (currentWrappedValue == nullptr)
                 return nullptr;
-        // Cast expression?
+            // Cast expression?
         } else if (shared_ptr<ExpressionCast> expressionCast = dynamic_pointer_cast<ExpressionCast>(chainExpression)) {
-            currentWrappedValue = wrappedValueForCast(currentWrappedValue, expressionCast->getValueType(), expressionCast->getShouldClamp());
+            currentWrappedValue =
+                wrappedValueForCast(currentWrappedValue, expressionCast->getValueType(), expressionCast->getShouldClamp());
             parentExpression = chainExpression;
             if (currentWrappedValue == nullptr)
                 return nullptr;
-        // Built-in expression?
-        } else if(shared_ptr<WrappedValue> builtInValue = wrappedValueForBuiltIn(currentWrappedValue, parentExpression, chainExpression)) {
+            // Built-in expression?
+        } else if (shared_ptr<WrappedValue> builtInValue = wrappedValueForBuiltIn(currentWrappedValue, parentExpression, chainExpression)) {
             currentWrappedValue = builtInValue;
             parentExpression = chainExpression;
-        // Blob expression?
+            // Blob expression?
         } else if (parentExpression->getValueType()->isBlob()) {
             string parentBlobName = dynamic_pointer_cast<ValueTypeBlob>(parentExpression->getValueType())->getSymbolName()->getGlobalName();
 
@@ -1673,7 +1664,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                     expressionCall->getValueType()
                 );
                 parentExpression = chainExpression;
-            // value expression ?
+                // value expression ?
             } else if (shared_ptr<ExpressionValue> expressionValue = dynamic_pointer_cast<ExpressionValue>(chainExpression)) {
                 llvm::Value *sourceValue = nullptr;
                 llvm::Value *sourcePointerValue = nullptr;
@@ -1681,19 +1672,21 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
 
                 // try member variable
                 if (optional<int> memberIndex = scope->getStructMemberIndex(parentBlobName, expressionValue->getIdentifier())) {
-                    llvm::Value *index[] = {
-                        builder->getInt32(0),
-                        builder->getInt32(*memberIndex)
-                    };
+                    llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(*memberIndex)};
 
                     llvm::Type *sourceStructType = currentWrappedValue->getStructType();
                     llvm::Value *sourceStructValue = currentWrappedValue->getPointerValue();
-                    llvm::Value *memberPtr = builder->CreateGEP(sourceStructType, sourceStructValue, index, format("gep_blob-{}", string(sourceStructValue->getName())));
+                    llvm::Value *memberPtr = builder->CreateGEP(
+                        sourceStructType,
+                        sourceStructValue,
+                        index,
+                        format("gep_blob-{}", string(sourceStructValue->getName()))
+                    );
 
                     sourceType = currentWrappedValue->getStructType()->getElementType(*memberIndex);
                     sourceValue = nullptr;
                     sourcePointerValue = memberPtr;
-                // try member function
+                    // try member function
                 } else {
                     string functionName = format("{}.{}", parentBlobName, expressionValue->getIdentifier());
                     if (llvm::Function *fun = scope->getFunction(functionName)) {
@@ -1705,7 +1698,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
 
                 if ((sourceValue == nullptr && sourcePointerValue == nullptr) || sourceType == nullptr) {
                     markErrorInvalidMember(expressionValue->getLocation(), parentBlobName, expressionValue->getIdentifier());
-                    return nullptr;   
+                    return nullptr;
                 }
 
                 currentWrappedValue = wrappedValueForValue(sourceValue, sourcePointerValue, sourceType, expressionValue);
@@ -1714,14 +1707,15 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                 markErrorInvalidType(expressionValue->getValueType()->getLocation());
                 return nullptr;
             }
-        // Proto expression?
+            // Proto expression?
         } else if (parentExpression->getValueType()->isProto()) {
-            string parentProtoName = dynamic_pointer_cast<ValueTypeProto>(parentExpression->getValueType())->getSymbolName()->getGlobalName();
+            string parentProtoName =
+                dynamic_pointer_cast<ValueTypeProto>(parentExpression->getValueType())->getSymbolName()->getGlobalName();
 
             // call expression?
             if (shared_ptr<ExpressionCall> expressionCall = dynamic_pointer_cast<ExpressionCall>(chainExpression)) {
                 auto members = *scope->getProtoStructMembers(parentProtoName);
-                for (int i=0; i<members.size(); i++) {
+                for (int i = 0; i < members.size(); i++) {
                     pair<string, shared_ptr<ValueType>> member = members.at(i);
                     if (expressionCall->getName() == member.first) {
                         llvm::StructType *structType = scope->getProtoStructType(parentProtoName);
@@ -1731,24 +1725,24 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                         llvm::FunctionType *funType = llvm::dyn_cast<llvm::FunctionType>(type);
 
                         // fun value
-                        llvm::Value *funIndexMember[] = {
-                            builder->getInt32(0),
-                            builder->getInt32(i+1)
-                        };
+                        llvm::Value *funIndexMember[] = {builder->getInt32(0), builder->getInt32(i + 1)};
                         llvm::Value *funMemberPtr = builder->CreateGEP(structType, currentWrappedValue->getPointerValue(), funIndexMember);
                         llvm::LoadInst *funPointerLoad = builder->CreateLoad(typePtr, funMemberPtr);
                         if (shared_ptr<ValueTypePtr> valueTypePtr = dynamic_pointer_cast<ValueTypePtr>(currentWrappedValue->getValueType()))
                             funPointerLoad->setVolatile(valueTypePtr->getIsVolatile());
 
                         // it value
-                        llvm::Value *itIndexMember[] = {
-                            builder->getInt32(0),
-                            builder->getInt32(0)
-                        };
+                        llvm::Value *itIndexMember[] = {builder->getInt32(0), builder->getInt32(0)};
 
                         llvm::Value *sourcePointer = currentWrappedValue->getPointerValue();
-                        llvm::Value *protoMemberPointer = builder->CreateGEP(structType, sourcePointer, itIndexMember, format("gep_proto-{}", string(sourcePointer->getName())));
-                        llvm::LoadInst *blobMemberLoad = builder->CreateLoad(typePtr, protoMemberPointer, format("ld_proto-{}", string(protoMemberPointer->getName())));
+                        llvm::Value *protoMemberPointer = builder->CreateGEP(
+                            structType,
+                            sourcePointer,
+                            itIndexMember,
+                            format("gep_proto-{}", string(sourcePointer->getName()))
+                        );
+                        llvm::LoadInst *blobMemberLoad =
+                            builder->CreateLoad(typePtr, protoMemberPointer, format("ld_proto-{}", string(protoMemberPointer->getName())));
                         if (shared_ptr<ValueTypePtr> valueTypePtr = dynamic_pointer_cast<ValueTypePtr>(currentWrappedValue->getValueType()))
                             blobMemberLoad->setVolatile(valueTypePtr->getIsVolatile());
 
@@ -1762,24 +1756,27 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
                         parentExpression = chainExpression;
                     }
                 }
-            // value expression ?
+                // value expression ?
             } else if (shared_ptr<ExpressionValue> expressionValue = dynamic_pointer_cast<ExpressionValue>(chainExpression)) {
                 auto members = *scope->getProtoStructMembers(parentProtoName);
-                for (int i=0; i<members.size(); i++) {
+                for (int i = 0; i < members.size(); i++) {
                     pair<string, shared_ptr<ValueType>> member = members.at(i);
                     if (expressionValue->getIdentifier() == member.first) {
-                        llvm::Value *index[] = {
-                            builder->getInt32(0),
-                            builder->getInt32(i+1)
-                        };
+                        llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(i + 1)};
                         // function type has to be treated as a pointer (we cannot load a function)
                         llvm::Type *pointeeType = typePtr;
                         if (!dynamic_pointer_cast<ValueTypePtr>(member.second)->getPointeeValueType()->isFun())
                             pointeeType = llvmTypeForValueType(dynamic_pointer_cast<ValueTypePtr>(member.second)->getPointeeValueType());
 
                         llvm::Value *sourcePointer = currentWrappedValue->getPointerValue();
-                        llvm::Value *protoMemberPointer = builder->CreateGEP(currentWrappedValue->getStructType(), sourcePointer, index, format("gep-proto-{}", string(sourcePointer->getName())));
-                        llvm::LoadInst *blobMemberLoad = builder->CreateLoad(typePtr, protoMemberPointer, format("ld_proto-{}", string(protoMemberPointer->getName())));
+                        llvm::Value *protoMemberPointer = builder->CreateGEP(
+                            currentWrappedValue->getStructType(),
+                            sourcePointer,
+                            index,
+                            format("gep-proto-{}", string(sourcePointer->getName()))
+                        );
+                        llvm::LoadInst *blobMemberLoad =
+                            builder->CreateLoad(typePtr, protoMemberPointer, format("ld_proto-{}", string(protoMemberPointer->getName())));
                         if (shared_ptr<ValueTypePtr> valueTypePtr = dynamic_pointer_cast<ValueTypePtr>(currentWrappedValue->getValueType()))
                             blobMemberLoad->setVolatile(valueTypePtr->getIsVolatile());
 
@@ -1807,7 +1804,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
 
     // First try making them constant
     if (expressionCompositeLiteral->getValueType()->isData()) {
-        vector<llvm::Constant*> constantValues;
+        vector<llvm::Constant *> constantValues;
         // Try getting count from the count expression if it's a literal
         int elementsCount = 0;
         if (shared_ptr<Expression> countExpression = expressionCompositeLiteral->getValueType()->toData()->getCountExpression()) {
@@ -1820,7 +1817,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
             elementsCount = *oElementesCount;
         }
 
-        for (int i=0; i<elementsCount; i++) {
+        for (int i = 0; i < elementsCount; i++) {
             shared_ptr<Expression> elementExpression = expressionCompositeLiteral->getExpressions().at(i);
             llvm::Value *value = wrappedValueForExpression(elementExpression)->getValue();
             llvm::Constant *constantValue = llvm::dyn_cast<llvm::Constant>(value);
@@ -1832,7 +1829,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
         llvm::Constant *constantArray = llvm::ConstantArray::get(arrayType, constantValues);
         return WrappedValue::wrappedValue(constantArray, expressionCompositeLiteral->getValueType());
     } else if (expressionCompositeLiteral->getValueType()->isBlob()) {
-        vector<llvm::Constant*> constantValues;
+        vector<llvm::Constant *> constantValues;
         for (shared_ptr<Expression> memberExpression : expressionCompositeLiteral->getExpressions()) {
             llvm::Value *value = wrappedValueForExpression(memberExpression)->getValue();
             llvm::Constant *constantValue = llvm::dyn_cast<llvm::Constant>(value);
@@ -1847,8 +1844,8 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
         return wrappedValueForExpression(expressionCompositeLiteral->getExpressions().at(0));
     }
 
-    // Otherwise try normal dynamic alloca
-    not_constant:
+// Otherwise try normal dynamic alloca
+not_constant:
     if (builder->GetInsertBlock() == nullptr) {
         markErrorInvalidConstant(expressionCompositeLiteral->getLocation());
         return nullptr;
@@ -1933,74 +1930,44 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
             break;
 
         case ValueTypeKind::UINT: {
-            resultValue = llvm::ConstantInt::get(
-                typeInt,
-                clampedInteger(expressionLiteral->getUIntValue(), typeInt, false)
-            );
+            resultValue = llvm::ConstantInt::get(typeInt, clampedInteger(expressionLiteral->getUIntValue(), typeInt, false));
             break;
         }
         case ValueTypeKind::U8: {
-            resultValue = llvm::ConstantInt::get(
-                typeI8,
-                clampedInteger(expressionLiteral->getUIntValue(), typeI8, false)
-            );
+            resultValue = llvm::ConstantInt::get(typeI8, clampedInteger(expressionLiteral->getUIntValue(), typeI8, false));
             break;
         }
         case ValueTypeKind::U16: {
-            resultValue = llvm::ConstantInt::get(
-                typeI16,
-                clampedInteger(expressionLiteral->getUIntValue(), typeI16, false)
-            );
+            resultValue = llvm::ConstantInt::get(typeI16, clampedInteger(expressionLiteral->getUIntValue(), typeI16, false));
             break;
         }
         case ValueTypeKind::U32: {
-            resultValue = llvm::ConstantInt::get(
-                typeI32,
-                clampedInteger(expressionLiteral->getUIntValue(), typeI32, false)
-            );
+            resultValue = llvm::ConstantInt::get(typeI32, clampedInteger(expressionLiteral->getUIntValue(), typeI32, false));
             break;
         }
         case ValueTypeKind::U64: {
-            resultValue = llvm::ConstantInt::get(
-                typeI64,
-                clampedInteger(expressionLiteral->getUIntValue(), typeI64, false)
-            );
+            resultValue = llvm::ConstantInt::get(typeI64, clampedInteger(expressionLiteral->getUIntValue(), typeI64, false));
             break;
         }
 
         case ValueTypeKind::SINT: {
-            resultValue = llvm::ConstantInt::get(
-                typeInt,
-                clampedInteger(expressionLiteral->getUIntValue(), typeInt, true)
-            );
+            resultValue = llvm::ConstantInt::get(typeInt, clampedInteger(expressionLiteral->getUIntValue(), typeInt, true));
             break;
         }
         case ValueTypeKind::S8: {
-            resultValue = llvm::ConstantInt::get(
-                typeI8,
-                clampedInteger(expressionLiteral->getUIntValue(), typeI8, true)
-            );
+            resultValue = llvm::ConstantInt::get(typeI8, clampedInteger(expressionLiteral->getUIntValue(), typeI8, true));
             break;
         }
         case ValueTypeKind::S16: {
-            resultValue = llvm::ConstantInt::get(
-                typeI16,
-                clampedInteger(expressionLiteral->getUIntValue(), typeI16, true)
-            );
+            resultValue = llvm::ConstantInt::get(typeI16, clampedInteger(expressionLiteral->getUIntValue(), typeI16, true));
             break;
         }
         case ValueTypeKind::S32: {
-            resultValue = llvm::ConstantInt::get(
-                typeI32,
-                clampedInteger(expressionLiteral->getUIntValue(), typeI32, true)
-            );
+            resultValue = llvm::ConstantInt::get(typeI32, clampedInteger(expressionLiteral->getUIntValue(), typeI32, true));
             break;
         }
         case ValueTypeKind::S64: {
-            resultValue = llvm::ConstantInt::get(
-                typeI64,
-                clampedInteger(expressionLiteral->getUIntValue(), typeI64, true)
-            );
+            resultValue = llvm::ConstantInt::get(typeI64, clampedInteger(expressionLiteral->getUIntValue(), typeI64, true));
             break;
         }
 
@@ -2045,12 +2012,12 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
 
     builder->CreateBr(caseNextConditionBlock);
 
-    vector<pair<llvm::Value*, llvm::BasicBlock*>> llvmCasePairs;
+    vector<pair<llvm::Value *, llvm::BasicBlock *>> llvmCasePairs;
 
     // handle each of the patterns
     for (pair<shared_ptr<Pattern>, shared_ptr<Expression>> &casePair : expressionMatch->getCasePairs()) {
         llvm::BasicBlock *caseBlock = llvm::BasicBlock::Create(*context, "caseBlock");
-    
+
         // case condition
         scope->pushLevel();
         fun->insert(fun->end(), caseNextConditionBlock);
@@ -2070,7 +2037,8 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
         builder->SetInsertPoint(caseBlock);
 
         // cast to enum field
-        shared_ptr<WrappedValue> enumFieldWrappedValue = WrappedValue::wrappedValue(switchWrappedValue->getValue(), casePair.first->getValueType());
+        shared_ptr<WrappedValue> enumFieldWrappedValue =
+            WrappedValue::wrappedValue(switchWrappedValue->getValue(), casePair.first->getValueType());
         scope->setAnonymousWrappedValue(enumFieldWrappedValue);
 
         shared_ptr<WrappedValue> wrappedCaseValue = wrappedValueForExpression(casePair.second);
@@ -2099,7 +2067,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
         scope->popLevel();
 
         llvmCasePairs.push_back(pair(elseValue, caseNextConditionBlock));
-    // Otherwise just jump to merge
+        // Otherwise just jump to merge
     } else {
         fun->insert(fun->end(), caseNextConditionBlock);
         builder->SetInsertPoint(caseNextConditionBlock);
@@ -2114,13 +2082,13 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
     // non-exhaustive match
     if (expressionMatch->getValueType()->isNone()) {
         return WrappedValue::wrappedNone(typeVoid, ValueTypeSimple::NONE);
-    // exhaustive match
+        // exhaustive match
     } else {
         llvm::Type *matchType = llvmTypeForValueType(expressionMatch->getValueType());
         if (matchType == nullptr)
             return nullptr;
         llvm::PHINode *phi = builder->CreatePHI(matchType, llvmCasePairs.size());
-        for (pair<llvm::Value*, llvm::BasicBlock*> &llvmCasePair : llvmCasePairs) {
+        for (pair<llvm::Value *, llvm::BasicBlock *> &llvmCasePair : llvmCasePairs) {
             phi->addIncoming(llvmCasePair.first, llvmCasePair.second);
         }
         return WrappedValue::wrappedValue(phi, expressionMatch->getValueType());
@@ -2197,7 +2165,11 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
     return wrappedValueForValue(sourceValue, sourcePointerValue, sourceType, expressionValue);
 }
 
-shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForBuiltIn(shared_ptr<WrappedValue> parentWrappedValue, shared_ptr<Expression> parentExpression, shared_ptr<Expression> expression) {
+shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForBuiltIn(
+    shared_ptr<WrappedValue> parentWrappedValue,
+    shared_ptr<Expression> parentExpression,
+    shared_ptr<Expression> expression
+) {
     bool isAdr = false;
     bool isBit = false;
     bool isCount = false;
@@ -2229,9 +2201,10 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForBuiltIn(shared_ptr<Wrappe
     // parent data
     if (parentWrappedValue->isArray() && isCount) {
         return WrappedValue::wrappedUIntValue(typeInt, parentWrappedValue->getArrayType()->getNumElements(), ValueTypeSimple::UINT);
-    // parent pointer
+        // parent pointer
     } else if (parentWrappedValue->isPtr() && isVal) {
-        shared_ptr<ValueType> pointeeValueType = dynamic_pointer_cast<ValueTypePtr>(parentExpression->getValueType())->getPointeeValueType();
+        shared_ptr<ValueType> pointeeValueType =
+            dynamic_pointer_cast<ValueTypePtr>(parentExpression->getValueType())->getPointeeValueType();
         if (pointeeValueType == nullptr) {
             markErrorNoTypeForPointer(parentExpression->getLocation());
             return nullptr;
@@ -2239,7 +2212,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForBuiltIn(shared_ptr<Wrappe
         llvm::Type *pointeeType = llvmTypeForValueType(pointeeValueType);
         if (pointeeType == nullptr) {
             markErrorNoTypeForPointer(parentExpression->getLocation());
-            return nullptr; 
+            return nullptr;
         }
         return wrappedValueForValue(nullptr, parentWrappedValue->getValue(), pointeeType, expression);
     } else if (parentWrappedValue->isPtr() && isVadr) {
@@ -2249,43 +2222,31 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForBuiltIn(shared_ptr<Wrappe
         if (shared_ptr<ValueTypePtr> valueTypePtr = dynamic_pointer_cast<ValueTypePtr>(parentWrappedValue->getValueType()))
             store->setVolatile(valueTypePtr->getIsVolatile());
         return WrappedValue::wrappedValue(alloca, ValueTypeSimple::A);
-    // parent proto
+        // parent proto
     } else if (parentWrappedValue->isProtoStruct() && isVadr) {
         string protoName = dynamic_pointer_cast<ValueTypeProto>(parentWrappedValue->getValueType())->getSymbolName()->getGlobalName();
         llvm::StructType *structType = scope->getProtoStructType(protoName);
         // pointer to implementing blob is at index 0
-        llvm::Value *index[] = {
-            builder->getInt32(0),
-            builder->getInt32(0)
-        };
+        llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(0)};
         llvm::Value *memberPtr = builder->CreateGEP(structType, parentWrappedValue->getPointerValue(), index);
         llvm::LoadInst *pointerLoad = builder->CreateLoad(typePtr, memberPtr);
         if (shared_ptr<ValueTypePtr> valueTypePtr = dynamic_pointer_cast<ValueTypePtr>(parentWrappedValue->getValueType()))
             pointerLoad->setVolatile(valueTypePtr->getIsVolatile());
         return WrappedValue::wrappedValue(pointerLoad, ValueTypeSimple::A);
-    // parent enum
+        // parent enum
     } else if (parentWrappedValue->isEnumStruct() && isTag) {
         // Load tag at index 0
-        llvm::Value *index[] = {
-            builder->getInt32(0),
-            builder->getInt32(0)
-        };
+        llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(0)};
         llvm::Value *tagMemberPtr = builder->CreateGEP(typeEnumStruct, parentWrappedValue->getPointerValue(), index);
         llvm::LoadInst *tagMemberLoad = builder->CreateLoad(typeInt, tagMemberPtr);
         return WrappedValue::wrappedValue(tagMemberLoad, ValueTypeSimple::UINT);
     } else if (parentWrappedValue->isEnumStruct() && isVal) {
         // load payload at index 1
-        llvm::Value *index[] = {
-            builder->getInt32(0),
-            builder->getInt32(1)
-        };
+        llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(1)};
         llvm::Value *payloadMemberPtr = builder->CreateGEP(typeEnumStruct, parentWrappedValue->getPointerValue(), index);
         llvm::LoadInst *payloadMemberLoad = builder->CreateLoad(typeBoxed, payloadMemberPtr);
-        return WrappedValue::wrappedValue(
-            payloadMemberLoad,
-            parentWrappedValue->getValueType()->toEnumField()->getPayloadValueType()
-        );
-    // adr
+        return WrappedValue::wrappedValue(payloadMemberLoad, parentWrappedValue->getValueType()->toEnumField()->getPayloadValueType());
+        // adr
     } else if (isAdr) {
         llvm::Value *pointerValue = parentWrappedValue->getPointerValue();
         llvm::Value *alloca = buildAlloca(typePtr, format("a_adr-{}", string(pointerValue->getName())));
@@ -2293,7 +2254,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForBuiltIn(shared_ptr<Wrappe
         if (parentWrappedValue->getValueType()->isPtr())
             store->setVolatile(parentWrappedValue->getValueType()->toPtr()->getIsVolatile());
         return WrappedValue::wrappedValue(alloca, ValueTypeSimple::A);
-    // size
+        // size
     } else if (isSize) {
         int sizeInBytes = sizeInBitsForType(parentWrappedValue->getType()) / 8;
         if (sizeInBytes <= 0)
@@ -2313,8 +2274,14 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForBuiltIn(shared_ptr<Wrappe
     return nullptr;
 }
 
-shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCall(llvm::Value *callee, llvm::FunctionType *funType, const vector<llvm::Value*> &implicitArguments, const vector<shared_ptr<Expression>> &argumentExpressions, shared_ptr<ValueType> valueType) {
-    vector<llvm::Value*> argValues;
+shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCall(
+    llvm::Value *callee,
+    llvm::FunctionType *funType,
+    const vector<llvm::Value *> &implicitArguments,
+    const vector<shared_ptr<Expression>> &argumentExpressions,
+    shared_ptr<ValueType> valueType
+) {
+    vector<llvm::Value *> argValues;
 
     // add implicit arguments
     for (llvm::Value *implicitArgValue : implicitArguments)
@@ -2323,7 +2290,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCall(llvm::Value *callee,
     int implicitArgumentsCount = implicitArguments.size();
 
     // add explicit arguments
-    for (int i=implicitArgumentsCount; i < funType->getNumParams(); i++) {
+    for (int i = implicitArgumentsCount; i < funType->getNumParams(); i++) {
         shared_ptr<Expression> argumentExpression = argumentExpressions.at(i - implicitArgumentsCount);
         shared_ptr<WrappedValue> wrappedValue = wrappedValueForExpression(argumentExpression);
         if (wrappedValue == nullptr)
@@ -2331,13 +2298,14 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCall(llvm::Value *callee,
         argValues.push_back(wrappedValue->getValue());
     }
 
-    return WrappedValue::wrappedValue(
-        builder->CreateCall(funType, callee, llvm::ArrayRef(argValues)),
-        valueType
-    );
+    return WrappedValue::wrappedValue(builder->CreateCall(funType, callee, llvm::ArrayRef(argValues)), valueType);
 }
 
-shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedValue> sourceWrappedValue, shared_ptr<ValueType> targetValueType, bool shouldClamp) {
+shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(
+    shared_ptr<WrappedValue> sourceWrappedValue,
+    shared_ptr<ValueType> targetValueType,
+    bool shouldClamp
+) {
     // If the types are identical, ignore the cast
     if (sourceWrappedValue->getValueType()->isEqual(targetValueType))
         return sourceWrappedValue;
@@ -2438,7 +2406,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
             sourceSize = typeBoxed->getIntegerBitWidth();
             break;
         }
-        case ValueTypeKind::ENUM: 
+        case ValueTypeKind::ENUM:
         case ValueTypeKind::ENUM_FIELD: {
             isSourceEnum = true;
             break;
@@ -2567,36 +2535,25 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
 
     // uint to int+
     if (isSourceUInt && (isTargetUInt || isTargetSInt) && targetSize >= sourceSize) {
-        return WrappedValue::wrappedValue(
-            builder->CreateZExt(sourceWrappedValue->getValue(), targetType),
-            targetValueType
-        );
-    // uint to int-
-    } if (isSourceUInt && (isTargetUInt || isTargetSInt) && targetSize < sourceSize) {
+        return WrappedValue::wrappedValue(builder->CreateZExt(sourceWrappedValue->getValue(), targetType), targetValueType);
+        // uint to int-
+    }
+    if (isSourceUInt && (isTargetUInt || isTargetSInt) && targetSize < sourceSize) {
         llvm::Value *value = sourceWrappedValue->getValue();
         if (shouldClamp) {
             // clamp to the max value
             value = builder->CreateBinaryIntrinsic(
                 llvm::Intrinsic::umin,
                 value,
-                llvm::ConstantInt::get(
-                    sourceWrappedValue->getType(),
-                    llvm::APInt::getMaxValue(targetSize).zext(sourceSize)
-                )
+                llvm::ConstantInt::get(sourceWrappedValue->getType(), llvm::APInt::getMaxValue(targetSize).zext(sourceSize))
             );
         }
         // truncate value
-        return WrappedValue::wrappedValue(
-            builder->CreateTrunc(value, targetType),
-            targetValueType
-        );
-    // sint to sint+
+        return WrappedValue::wrappedValue(builder->CreateTrunc(value, targetType), targetValueType);
+        // sint to sint+
     } else if (isSourceSInt && isTargetSInt && targetSize >= sourceSize) {
-        return WrappedValue::wrappedValue(
-            builder->CreateSExt(sourceWrappedValue->getValue(), targetType),
-            targetValueType
-        );
-    // sint to sint-
+        return WrappedValue::wrappedValue(builder->CreateSExt(sourceWrappedValue->getValue(), targetType), targetValueType);
+        // sint to sint-
     } else if (isSourceSInt && isTargetSInt && targetSize < sourceSize) {
         llvm::Value *value = sourceWrappedValue->getValue();
         if (shouldClamp) {
@@ -2604,27 +2561,18 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
             value = builder->CreateBinaryIntrinsic(
                 llvm::Intrinsic::smin,
                 value,
-                llvm::ConstantInt::get(
-                    sourceWrappedValue->getType(),
-                    llvm::APSInt::getMaxValue(targetSize, false).sext(sourceSize)
-                )
+                llvm::ConstantInt::get(sourceWrappedValue->getType(), llvm::APSInt::getMaxValue(targetSize, false).sext(sourceSize))
             );
             // clamp to the min value
             value = builder->CreateBinaryIntrinsic(
                 llvm::Intrinsic::smax,
                 value,
-                llvm::ConstantInt::get(
-                    sourceWrappedValue->getType(),
-                    llvm::APSInt::getMinValue(targetSize, false).sext(sourceSize)
-                )
+                llvm::ConstantInt::get(sourceWrappedValue->getType(), llvm::APSInt::getMinValue(targetSize, false).sext(sourceSize))
             );
         }
         // truncate value
-        return WrappedValue::wrappedValue(
-            builder->CreateTrunc(value, targetType),
-            targetValueType
-        );
-    // sint to uint+
+        return WrappedValue::wrappedValue(builder->CreateTrunc(value, targetType), targetValueType);
+        // sint to uint+
     } else if (isSourceSInt && isTargetUInt && targetSize >= sourceSize) {
         llvm::Value *value = sourceWrappedValue->getValue();
         if (shouldClamp) {
@@ -2636,11 +2584,8 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
             );
         }
         // extend value
-        return WrappedValue::wrappedValue(
-            builder->CreateZExt(value, targetType),
-            targetValueType
-        );
-    // sint to uint-
+        return WrappedValue::wrappedValue(builder->CreateZExt(value, targetType), targetValueType);
+        // sint to uint-
     } else if (isSourceSInt && isTargetUInt && targetSize < sourceSize) {
         llvm::Value *value = sourceWrappedValue->getValue();
         if (shouldClamp) {
@@ -2648,78 +2593,50 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
             value = builder->CreateBinaryIntrinsic(
                 llvm::Intrinsic::smin,
                 value,
-                llvm::ConstantInt::get(
-                    targetType,
-                    llvm::APSInt::getMaxValue(targetSize, true).zext(sourceSize)
-                )
+                llvm::ConstantInt::get(targetType, llvm::APSInt::getMaxValue(targetSize, true).zext(sourceSize))
             );
             // clamp to 0
-            value = builder->CreateBinaryIntrinsic(
-                llvm::Intrinsic::smax,
-                value,
-                llvm::ConstantInt::get(sourceWrappedValue->getType(), 0)
-            );
+            value = builder->CreateBinaryIntrinsic(llvm::Intrinsic::smax, value, llvm::ConstantInt::get(sourceWrappedValue->getType(), 0));
         }
         // truncate value
-        return WrappedValue::wrappedValue(
-            builder->CreateTrunc(value, targetType),
-            targetValueType
-        );
-    // uint to float
+        return WrappedValue::wrappedValue(builder->CreateTrunc(value, targetType), targetValueType);
+        // uint to float
     } else if (isSourceUInt && isTargetFloat) {
-        return WrappedValue::wrappedValue(
-            builder->CreateUIToFP(sourceWrappedValue->getValue(), targetType),
-            targetValueType
-        );
-    // sint to float
+        return WrappedValue::wrappedValue(builder->CreateUIToFP(sourceWrappedValue->getValue(), targetType), targetValueType);
+        // sint to float
     } else if (isSourceSInt && isTargetFloat) {
-        return WrappedValue::wrappedValue(
-            builder->CreateSIToFP(sourceWrappedValue->getValue(), targetType),
-            targetValueType
-        );
-    // float to float+
+        return WrappedValue::wrappedValue(builder->CreateSIToFP(sourceWrappedValue->getValue(), targetType), targetValueType);
+        // float to float+
     } else if (isSourceFloat && isTargetFloat && targetSize >= sourceSize) {
-        return WrappedValue::wrappedValue(
-            builder->CreateFPExt(sourceWrappedValue->getValue(), targetType),
-            targetValueType
-        );
-    // float to float-
+        return WrappedValue::wrappedValue(builder->CreateFPExt(sourceWrappedValue->getValue(), targetType), targetValueType);
+        // float to float-
     } else if (isSourceFloat && isTargetFloat && targetSize < sourceSize) {
-        return WrappedValue::wrappedValue(
-            builder->CreateFPTrunc(sourceWrappedValue->getValue(), targetType),
-            targetValueType
-        );
-    // float to uint
+        return WrappedValue::wrappedValue(builder->CreateFPTrunc(sourceWrappedValue->getValue(), targetType), targetValueType);
+        // float to uint
     } else if (isSourceFloat && isTargetUInt) {
-        return WrappedValue::wrappedValue(
-            builder->CreateFPToUI(sourceWrappedValue->getValue(), targetType),
-            targetValueType
-        );
-    // float to sint
+        return WrappedValue::wrappedValue(builder->CreateFPToUI(sourceWrappedValue->getValue(), targetType), targetValueType);
+        // float to sint
     } else if (isSourceFloat && isTargetSInt) {
-        return WrappedValue::wrappedValue(
-            builder->CreateFPToSI(sourceWrappedValue->getValue(), targetType),
-            targetValueType
-        );
-    // uint to a
+        return WrappedValue::wrappedValue(builder->CreateFPToSI(sourceWrappedValue->getValue(), targetType), targetValueType);
+        // uint to a
     } else if (isSourceUInt && isTargetAddress) {
         llvm::Value *sourceValue = sourceWrappedValue->getValue();
         return WrappedValue::wrappedValue(
             builder->CreateIntToPtr(sourceValue, typePtr, format("uint_to_ptr-{}", string(sourceValue->getName()))),
             targetValueType
         );
-    // a to ptr
+        // a to ptr
     } else if (isSourceAddress && isTargetPointer) {
         llvm::Value *sourceValue = sourceWrappedValue->getValue();
         return WrappedValue::wrappedValue(sourceValue, targetValueType);
-    // a to uint
+        // a to uint
     } else if (isSourceAddress && isTargetUInt) {
         llvm::Value *sourceValue = sourceWrappedValue->getValue();
         return WrappedValue::wrappedValue(
             builder->CreatePtrToInt(sourceValue, targetType, format("a_to_uint-{}", string(sourceValue->getName()))),
             targetValueType
         );
-    // data to data
+        // data to data
     } else if (isSourceData && isTargetData) {
         llvm::AllocaInst *targetAlloca = buildAlloca(targetType);
 
@@ -2728,7 +2645,9 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
             elementsCount = targetSize;
         int elementSize = sizeInBitsForType(sourceWrappedValue->getArrayType()->getElementType()) / 8;
 
-        bool areElementTypesSame = dynamic_pointer_cast<ValueTypeData>(sourceWrappedValue->getValueType())->getElementValueType()->isEqual(dynamic_pointer_cast<ValueTypeData>(targetValueType)->getElementValueType());
+        bool areElementTypesSame = dynamic_pointer_cast<ValueTypeData>(sourceWrappedValue->getValueType())
+                                       ->getElementValueType()
+                                       ->isEqual(dynamic_pointer_cast<ValueTypeData>(targetValueType)->getElementValueType());
 
         // Do we just adjust the count or do we need to cast each of the element
         if (areElementTypesSame) {
@@ -2741,21 +2660,19 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
             );
         } else {
             // iterate over each of the member
-            for (int i=0; i<elementsCount; i++) {
-                llvm::Value *index[] = {
-                    builder->getInt32(0),
-                    builder->getInt32(i)
-                };
+            for (int i = 0; i < elementsCount; i++) {
+                llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(i)};
 
                 // constant or non-constant copy?
                 llvm::Value *sourceMemberValue;
                 if (llvm::Constant *sourceConstantValue = sourceWrappedValue->getConstantValue()) {
                     sourceMemberValue = sourceConstantValue->getAggregateElement(i);
                 } else {
-                    llvm::Value *sourceMemberPtr = builder->CreateGEP(sourceWrappedValue->getArrayType(), sourceWrappedValue->getPointerValue(), index);
+                    llvm::Value *sourceMemberPtr =
+                        builder->CreateGEP(sourceWrappedValue->getArrayType(), sourceWrappedValue->getPointerValue(), index);
                     sourceMemberValue = builder->CreateLoad(sourceWrappedValue->getArrayType()->getArrayElementType(), sourceMemberPtr);
                     if (shared_ptr<ValueTypePtr> valueTypePtr = dynamic_pointer_cast<ValueTypePtr>(sourceWrappedValue->getValueType()))
-                        ((llvm::LoadInst*)sourceMemberValue)->setVolatile(valueTypePtr->getIsVolatile());
+                        ((llvm::LoadInst *)sourceMemberValue)->setVolatile(valueTypePtr->getIsVolatile());
                 }
 
                 // cast the individual source member to target type
@@ -2784,38 +2701,30 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
     } else if (isTargetBoxed) {
         llvm::Value *bitcastValue;
         if (targetSize > sourceSize) {
-            bitcastValue = builder->CreateBitOrPointerCast(sourceWrappedValue->getValue(), llvm::Type::getIntNTy(*context, sourceSize), "a00_");
+            bitcastValue =
+                builder->CreateBitOrPointerCast(sourceWrappedValue->getValue(), llvm::Type::getIntNTy(*context, sourceSize), "a00_");
             bitcastValue = builder->CreateZExt(bitcastValue, typeBoxed, "b00_");
         } else {
             bitcastValue = builder->CreateBitOrPointerCast(sourceWrappedValue->getValue(), typeBoxed, "c00_");
         }
-        return WrappedValue::wrappedValue(
-            bitcastValue,
-            targetValueType
-        );
+        return WrappedValue::wrappedValue(bitcastValue, targetValueType);
     } else if (isSourceBoxed) {
         llvm::Value *bitcastValue = sourceWrappedValue->getValue();
         if (targetSize < sourceSize)
             bitcastValue = builder->CreateTrunc(bitcastValue, llvm::Type::getIntNTy(*context, targetSize), "a01_");
         bitcastValue = builder->CreateBitOrPointerCast(bitcastValue, targetType, "b11_");
-        return WrappedValue::wrappedValue(
-            bitcastValue,
-            targetValueType
-        );
-    // enum to enum
+        return WrappedValue::wrappedValue(bitcastValue, targetValueType);
+        // enum to enum
     } else if (isSourceEnum && isTargetEnum) {
         llvm::Value *sourceValue = sourceWrappedValue->getValue();
         return WrappedValue::wrappedValue(sourceValue, targetValueType);
-    // blob to blob
+        // blob to blob
     } else if (isSourceBlob && isTargetBlob) {
         llvm::StructType *sourceStructType = sourceWrappedValue->getStructType();
         llvm::StructType *targetStructType = llvm::dyn_cast<llvm::StructType>(targetType);
         llvm::AllocaInst *targetAlloca = buildAlloca(targetStructType);
-        for (int i=0; i<sourceStructType->getStructNumElements(); i++) {
-            llvm::Value *index[] = {
-                builder->getInt32(0),
-                builder->getInt32(i)
-            };
+        for (int i = 0; i < sourceStructType->getStructNumElements(); i++) {
+            llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(i)};
             llvm::Value *sourceFieldPtr = builder->CreateGEP(sourceStructType, sourceWrappedValue->getPointerValue(), index);
             llvm::LoadInst *sourceLoad = builder->CreateLoad(sourceStructType->getElementType(i), sourceFieldPtr);
 
@@ -2823,7 +2732,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
             builder->CreateStore(sourceLoad, targetFieldPtr);
         }
         return WrappedValue::wrappedValue(targetAlloca, targetValueType);
-    // any to ptr
+        // any to ptr
     } else if (isTargetPointer) {
         llvm::Value *sourcePointerValue = sourceWrappedValue->getPointerValue();
         llvm::Value *alloca = buildAlloca(typePtr, format("a_ptr-{}", string(sourcePointerValue->getName())));
@@ -2837,7 +2746,12 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForCast(shared_ptr<WrappedVa
     }
 }
 
-shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForValue(llvm::Value *value, llvm::Value *pointerValue, llvm::Type *type, shared_ptr<Expression> expression) {
+shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForValue(
+    llvm::Value *value,
+    llvm::Value *pointerValue,
+    llvm::Type *type,
+    shared_ptr<Expression> expression
+) {
     if (builder->GetInsertBlock() == nullptr)
         return nullptr;
 
@@ -2849,31 +2763,24 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForValue(llvm::Value *value,
                 if (value != nullptr) {
                     return WrappedValue::wrappedValue(value, expression->getValueType());
                 } else {
-                    return WrappedValue::wrappedPointerValue(
-                        pointerValue,
-                        expression->getValueType()
-                    );
+                    return WrappedValue::wrappedPointerValue(pointerValue, expression->getValueType());
                 }
             }
-            case ExpressionValueKind::DATA: 
+            case ExpressionValueKind::DATA:
             case ExpressionValueKind::BUILT_IN_VAL_DATA: {
                 llvm::Value *indexValue = wrappedValueForExpression(expressionValue->getIndexExpression())->getValue();
                 if (indexValue == nullptr)
                     return nullptr;
-                llvm::Value *index[] = {
-                    builder->getInt32(0),
-                    indexValue
-                };
-                llvm::Type *expType = llvm::ArrayType::get(llvmTypeForValueType(expression->getValueType()), 0); // TODO: this is hack and should be fixed
+                llvm::Value *index[] = {builder->getInt32(0), indexValue};
+                llvm::Type *expType =
+                    llvm::ArrayType::get(llvmTypeForValueType(expression->getValueType()), 0); // TODO: this is hack and should be fixed
                 llvm::ArrayType *sourceArrayType = llvm::dyn_cast<llvm::ArrayType>(expType);
                 llvm::Value *sourceValue = value;
                 if (sourceValue == nullptr)
                     sourceValue = pointerValue;
-                llvm::Value *elementPtr = builder->CreateGEP(sourceArrayType, sourceValue, index, format("gep_data-{}", string(sourceValue->getName())));
-                return WrappedValue::wrappedPointerValue(
-                    elementPtr,
-                    expression->getValueType()
-                );
+                llvm::Value *elementPtr =
+                    builder->CreateGEP(sourceArrayType, sourceValue, index, format("gep_data-{}", string(sourceValue->getName())));
+                return WrappedValue::wrappedPointerValue(elementPtr, expression->getValueType());
             }
             default: {
                 break;
@@ -2895,7 +2802,7 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForTypeBuiltIn(llvm::Type *t
             return nullptr;
         return WrappedValue::wrappedUIntValue(typeInt, sizeInBytes, expression->getValueType());
     }
-    
+
     markErrorInvalidBuiltIn(expression->getLocation(), expression->getIdentifier());
     return nullptr;
 }
@@ -2905,17 +2812,18 @@ llvm::Value *ModuleBuilder::valueForMatch(shared_ptr<WrappedValue> switchWrapped
     switch (switchWrappedValue->getValueType()->getKind()) {
         case ValueTypeKind::ENUM: {
             // Load tag at index 0
-            llvm::Value *index[] = {
-                builder->getInt32(0),
-                builder->getInt32(0)
-            };
+            llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(0)};
             llvm::Value *tagMemberPtr = builder->CreateGEP(typeEnumStruct, switchWrappedValue->getPointerValue(), index);
             llvm::LoadInst *tagMemberLoad = builder->CreateLoad(typeInt, tagMemberPtr);
 
             // Get pattern tag
-            llvm::Constant *tagValue = scope->getEnumFieldTagValue(pattern->getValueType()->toEnumField()->getEnumFieldSymbolName()->getGlobalName());
+            llvm::Constant *tagValue =
+                scope->getEnumFieldTagValue(pattern->getValueType()->toEnumField()->getEnumFieldSymbolName()->getGlobalName());
             if (tagValue == nullptr) {
-                markErrorNotDefined(pattern->getLocation(), pattern->getValueType()->toEnumField()->getEnumFieldSymbolName()->getGlobalName());
+                markErrorNotDefined(
+                    pattern->getLocation(),
+                    pattern->getValueType()->toEnumField()->getEnumFieldSymbolName()->getGlobalName()
+                );
                 return nullptr;
             }
 
@@ -3013,9 +2921,13 @@ llvm::Type *ModuleBuilder::llvmTypeForValueType(shared_ptr<ValueType> valueType,
             return typeEnumStruct;
         }
         case ValueTypeKind::PROTO: {
-            llvm::StructType *structType = scope->getProtoStructType(dynamic_pointer_cast<ValueTypeProto>(valueType)->getSymbolName()->getGlobalName());
+            llvm::StructType *structType =
+                scope->getProtoStructType(dynamic_pointer_cast<ValueTypeProto>(valueType)->getSymbolName()->getGlobalName());
             if (structType == nullptr)
-                markErrorNotDefined(nullptr, format("proto \"{}\"", dynamic_pointer_cast<ValueTypeProto>(valueType)->getSymbolName()->getGlobalName()));
+                markErrorNotDefined(
+                    nullptr,
+                    format("proto \"{}\"", dynamic_pointer_cast<ValueTypeProto>(valueType)->getSymbolName()->getGlobalName())
+                );
             return structType;
         }
         case ValueTypeKind::FUN: {
@@ -3027,9 +2939,9 @@ llvm::Type *ModuleBuilder::llvmTypeForValueType(shared_ptr<ValueType> valueType,
             vector<shared_ptr<ValueType>> argumentTypes = dynamic_pointer_cast<ValueTypeFun>(valueType)->getArgumentValueTypes();
             for (shared_ptr<ValueType> &argumentType : argumentTypes) {
                 llvm::Type *functionArgumentType = llvmTypeForValueType(argumentType);
-                    if (functionArgumentType == nullptr)
-                        return nullptr;
-                    functionArgumentTypes.push_back(functionArgumentType);
+                if (functionArgumentType == nullptr)
+                    return nullptr;
+                functionArgumentTypes.push_back(functionArgumentType);
             }
 
             return llvm::FunctionType::get(functionReturnType, functionArgumentTypes, false);
@@ -3059,10 +2971,7 @@ llvm::APInt ModuleBuilder::clampedInteger(uint64_t value, llvm::IntegerType *typ
     llvm::APInt literal(64, value);
 
     if (isSigned) {
-        return llvm::APIntOps::umin(
-            literal,
-            llvm::APInt::getSignedMaxValue(bitsCount).zext(64)
-        ).trunc(bitsCount);
+        return llvm::APIntOps::umin(literal, llvm::APInt::getSignedMaxValue(bitsCount).zext(64)).trunc(bitsCount);
     }
     return literal.truncUSat(bitsCount);
 }
@@ -3075,16 +2984,10 @@ llvm::Value *ModuleBuilder::toVector(llvm::Value *value) {
         llvm::Type *elementType = arrayType->getElementType();
         int count = arrayType->getNumElements();
 
-        vectorValue = llvm::PoisonValue::get(
-            llvm::FixedVectorType::get(elementType, count)
-        );
+        vectorValue = llvm::PoisonValue::get(llvm::FixedVectorType::get(elementType, count));
 
-        for (int i=0; i<count; i++) {
-            vectorValue = builder->CreateInsertElement(
-                vectorValue,
-                builder->CreateExtractValue(value, i),
-                builder->getInt32(i)
-            );
+        for (int i = 0; i < count; i++) {
+            vectorValue = builder->CreateInsertElement(vectorValue, builder->CreateExtractValue(value, i), builder->getInt32(i));
         }
     } else {
         vectorValue = builder->CreateVectorSplat(1, value);
@@ -3132,12 +3035,12 @@ void ModuleBuilder::markErrorInvalidCast(shared_ptr<Location> location) {
 
 void ModuleBuilder::markErrorInvalidConstant(shared_ptr<Location> location) {
     string message = "Invalid constant";
-    errors.push_back(Error::error(location, message));   
+    errors.push_back(Error::error(location, message));
 }
 
 void ModuleBuilder::markErrorInvalidGlobal(shared_ptr<Location> location) {
     string message = "Invalid global";
-    errors.push_back(Error::error(location, message));   
+    errors.push_back(Error::error(location, message));
 }
 
 void ModuleBuilder::markErrorInvalidImport(shared_ptr<Location> location, const string &moduleName) {
@@ -3155,7 +3058,12 @@ void ModuleBuilder::markErrorInvalidMember(shared_ptr<Location> location, const 
     errors.push_back(Error::error(location, message));
 }
 
-void ModuleBuilder::markErrorInvalidOperationBinary(shared_ptr<Location> location, ExpressionBinaryOperation operation, shared_ptr<ValueType> firstType, shared_ptr<ValueType> secondType) {
+void ModuleBuilder::markErrorInvalidOperationBinary(
+    shared_ptr<Location> location,
+    ExpressionBinaryOperation operation,
+    shared_ptr<ValueType> firstType,
+    shared_ptr<ValueType> secondType
+) {
     string message = format(
         "Invalid binary operation {} for types {} and {}",
         Logger::toString(operation),
@@ -3165,12 +3073,12 @@ void ModuleBuilder::markErrorInvalidOperationBinary(shared_ptr<Location> locatio
     errors.push_back(Error::error(location, message));
 }
 
-void ModuleBuilder::markErrorInvalidOperationUnary(shared_ptr<Location> location, ExpressionUnaryOperation operation, shared_ptr<ValueType> type) {
-    string message = format(
-        "Invalid unary operation {} for type {}",
-        Logger::toString(operation),
-        Logger::toString(type)
-    );
+void ModuleBuilder::markErrorInvalidOperationUnary(
+    shared_ptr<Location> location,
+    ExpressionUnaryOperation operation,
+    shared_ptr<ValueType> type
+) {
+    string message = format("Invalid unary operation {} for type {}", Logger::toString(operation), Logger::toString(type));
     errors.push_back(Error::error(location, message));
 }
 
@@ -3181,7 +3089,7 @@ void ModuleBuilder::markErrorInvalidPatternMatch(std::shared_ptr<Location> locat
 
 void ModuleBuilder::markErrorInvalidType(shared_ptr<Location> location) {
     string message = "Invalid type";
-    errors.push_back(Error::error(location, message));   
+    errors.push_back(Error::error(location, message));
 }
 
 void ModuleBuilder::markErrorUnexpected(shared_ptr<Location> location, const string &name) {

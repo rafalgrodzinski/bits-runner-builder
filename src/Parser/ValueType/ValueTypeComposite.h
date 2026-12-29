@@ -7,7 +7,7 @@
 
 class Expression;
 
-class ValueTypeComposite: public ValueType {
+class ValueTypeComposite : public ValueType {
 public:
     ValueTypeComposite(
         const std::vector<std::shared_ptr<ValueType>> &elementValueTypes,

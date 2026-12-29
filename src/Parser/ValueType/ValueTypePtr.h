@@ -3,15 +3,11 @@
 
 #include "ValueType.h"
 
-class ValueTypePtr: public ValueType {
-friend class Analyzer;
+class ValueTypePtr : public ValueType {
+    friend class Analyzer;
 
 public:
-    ValueTypePtr(
-        std::shared_ptr<ValueType> pointeeValueType,
-        bool isVolatile,
-        std::shared_ptr<Location> location
-    );
+    ValueTypePtr(std::shared_ptr<ValueType> pointeeValueType, bool isVolatile, std::shared_ptr<Location> location);
 
     std::shared_ptr<ValueType> getPointeeValueType() const;
     bool getIsVolatile() const;

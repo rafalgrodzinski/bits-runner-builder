@@ -3,7 +3,7 @@
 
 #include "Expression.h"
 
-class ExpressionCast: public Expression {
+class ExpressionCast : public Expression {
 public:
     ExpressionCast(std::shared_ptr<ValueType> valueType, bool shouldClamp, std::shared_ptr<Location> location);
     bool getShouldClamp() const;

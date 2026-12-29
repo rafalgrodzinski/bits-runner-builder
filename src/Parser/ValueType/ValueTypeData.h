@@ -5,7 +5,7 @@
 
 class Expression;
 
-class ValueTypeData: public ValueType {
+class ValueTypeData : public ValueType {
 public:
     ValueTypeData(
         std::shared_ptr<ValueType> elementValueType,

@@ -24,10 +24,16 @@ public:
     AnalyzerScopeEnum(AnalyzerScope *parent);
 
     std::optional<std::vector<std::string>> getNamedValueTypeKeys(std::shared_ptr<SymbolName> symbolName);
-    AnalyzerScopeRegisterResult registerNamedValueTypeKeys(std::shared_ptr<SymbolName> symbolName, const std::vector<std::string> &namedValueTypeKeys);
+    AnalyzerScopeRegisterResult registerNamedValueTypeKeys(
+        std::shared_ptr<SymbolName> symbolName,
+        const std::vector<std::string> &namedValueTypeKeys
+    );
 
     std::shared_ptr<ValueType> getPayloadValueType(std::shared_ptr<SymbolName> symbolName);
-    AnalyzerScopeRegisterResult registerPayloadValueType(std::shared_ptr<SymbolName> symbolName, std::shared_ptr<ValueType> payloadValueType);
+    AnalyzerScopeRegisterResult registerPayloadValueType(
+        std::shared_ptr<SymbolName> symbolName,
+        std::shared_ptr<ValueType> payloadValueType
+    );
 
 private:
     AnalyzerScope *parent;

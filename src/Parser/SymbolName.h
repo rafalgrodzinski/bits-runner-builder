@@ -17,8 +17,8 @@ public:
     bool isSubSymbol(std::shared_ptr<SymbolName> other) const;
 
     bool isEqual(std::shared_ptr<SymbolName> other) const;
-    bool operator == (const SymbolName &other) const;
-    bool operator < (const SymbolName &other) const;
+    bool operator==(const SymbolName &other) const;
+    bool operator<(const SymbolName &other) const;
 
 private:
     std::string name;

@@ -5,8 +5,8 @@
 
 class Expression;
 
-class StatementExchange: public Statement {
-friend class Analyzer;
+class StatementExchange : public Statement {
+    friend class Analyzer;
 
 public:
     StatementExchange(

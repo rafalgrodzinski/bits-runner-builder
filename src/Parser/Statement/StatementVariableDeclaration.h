@@ -13,9 +13,9 @@ enum class VariableKind {
     PROTO
 };
 
-class StatementVariableDeclaration: public Statement {
-friend class Analyzer;
-friend class Parser;
+class StatementVariableDeclaration : public Statement {
+    friend class Analyzer;
+    friend class Parser;
 
 public:
     StatementVariableDeclaration(

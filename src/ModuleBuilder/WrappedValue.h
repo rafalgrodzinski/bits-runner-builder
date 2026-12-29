@@ -5,8 +5,8 @@
 #include <memory>
 #include <string>
 
-#include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/Constants.h>
+#include <llvm/IR/IRBuilder.h>
 
 class ValueType;
 
@@ -18,7 +18,7 @@ public:
         std::weak_ptr<llvm::Module> llvmModule,
         std::weak_ptr<llvm::IRBuilder<>> builder,
         std::function<llvm::Type *(std::shared_ptr<ValueType>, bool)> llvmTypeForValueType,
-        std::function<llvm::AllocaInst *(llvm::Type*, std::string)> buildAlloca
+        std::function<llvm::AllocaInst *(llvm::Type *, std::string)> buildAlloca
     );
 
     static std::shared_ptr<WrappedValue> wrappedValue(llvm::Value *value, std::shared_ptr<ValueType> valueType);
@@ -53,7 +53,7 @@ private:
     static std::weak_ptr<llvm::Module> llvmModule;
     static std::weak_ptr<llvm::IRBuilder<>> builder;
     static std::function<llvm::Type *(std::shared_ptr<ValueType>, bool)> llvmTypeForValueType;
-    static std::function<llvm::AllocaInst *(llvm::Type*, std::string)> buildAlloca;
+    static std::function<llvm::AllocaInst *(llvm::Type *, std::string)> buildAlloca;
 
     llvm::Type *type;
     std::shared_ptr<ValueType> valueType;

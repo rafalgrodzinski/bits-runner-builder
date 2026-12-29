@@ -23,7 +23,12 @@ shared_ptr<Error> Error::lexerError(shared_ptr<Location> location, const string 
     return error;
 }
 
-shared_ptr<Error> Error::parserError(shared_ptr<Token> actualToken, optional<TokenKind> expectedTokenKind, const optional<Parsee> &expectedParsee, const optional<string> &message) {
+shared_ptr<Error> Error::parserError(
+    shared_ptr<Token> actualToken,
+    optional<TokenKind> expectedTokenKind,
+    const optional<Parsee> &expectedParsee,
+    const optional<string> &message
+) {
     shared_ptr<Error> error = make_shared<Error>();
     error->kind = ErrorKind::PARSER_ERROR;
     error->actualToken = actualToken;

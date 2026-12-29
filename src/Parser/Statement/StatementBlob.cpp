@@ -1,8 +1,8 @@
 #include "StatementBlob.h"
 
-#include "StatementBlobDeclaration.h"
 #include "Parser/Statement/StatementVariableDeclaration.h"
 #include "Parser/SymbolName.h"
+#include "StatementBlobDeclaration.h"
 
 using namespace std;
 
@@ -91,9 +91,5 @@ vector<pair<string, shared_ptr<ValueType>>> StatementBlob::getFields() const {
 }
 
 shared_ptr<StatementBlobDeclaration> StatementBlob::getDeclaration() const {
-    return make_shared<StatementBlobDeclaration>(
-        isVisibleOutside,
-        symbolName,
-        getLocation()
-    );
+    return make_shared<StatementBlobDeclaration>(isVisibleOutside, symbolName, getLocation());
 }

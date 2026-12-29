@@ -11,7 +11,7 @@ class StatementVariableDeclaration;
 class SymbolName;
 class ValueType;
 
-class StatementBlob: public Statement {
+class StatementBlob : public Statement {
 public:
     StatementBlob(
         bool isVisibleOutside,

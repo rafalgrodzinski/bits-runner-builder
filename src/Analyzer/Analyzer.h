@@ -95,30 +95,61 @@ private:
     void checkStatement(std::shared_ptr<StatementVariable> statementVariable);
     void checkStatement(std::shared_ptr<StatementVariableDeclaration> statementVariableDeclaration);
 
-    std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<Expression> expression, std::shared_ptr<Expression> parentExpression, std::shared_ptr<ValueType> returnType);
+    std::shared_ptr<ValueType> typeForExpression(
+        std::shared_ptr<Expression> expression,
+        std::shared_ptr<Expression> parentExpression,
+        std::shared_ptr<ValueType> returnType
+    );
     std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionBinary> expressionBinary);
     std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionBlock> expressionBlock, std::shared_ptr<ValueType> returnType);
-    std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionCall> expressionCall, std::shared_ptr<Expression> parentExpression);
-    std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionCast> expressionCast, std::shared_ptr<Expression> parentExpression);
+    std::shared_ptr<ValueType> typeForExpression(
+        std::shared_ptr<ExpressionCall> expressionCall,
+        std::shared_ptr<Expression> parentExpression
+    );
+    std::shared_ptr<ValueType> typeForExpression(
+        std::shared_ptr<ExpressionCast> expressionCast,
+        std::shared_ptr<Expression> parentExpression
+    );
     std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionChained> expressionChained);
     std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral);
     std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionGrouping> expressionGrouping);
-    std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionIfElse> expressionIfElse, std::shared_ptr<ValueType> returnValueType);
+    std::shared_ptr<ValueType> typeForExpression(
+        std::shared_ptr<ExpressionIfElse> expressionIfElse,
+        std::shared_ptr<ValueType> returnValueType
+    );
     std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionLiteral> expressionLiteral);
-    std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionMatch> expressionMatch, std::shared_ptr<ValueType> returnValueType);
+    std::shared_ptr<ValueType> typeForExpression(
+        std::shared_ptr<ExpressionMatch> expressionMatch,
+        std::shared_ptr<ValueType> returnValueType
+    );
     std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionUnary> expressionUnary);
-    std::shared_ptr<ValueType> typeForExpression(std::shared_ptr<ExpressionValue> expressionValue, std::shared_ptr<Expression> parentExpression);
+    std::shared_ptr<ValueType> typeForExpression(
+        std::shared_ptr<ExpressionValue> expressionValue,
+        std::shared_ptr<Expression> parentExpression
+    );
 
     //
     // Support
     //
     bool isUnaryOperationValidForType(ExpressionUnaryOperation operation, std::shared_ptr<ValueType> type) const;
-    bool isBinaryOperationValidForTypes(ExpressionBinaryOperation operation, std::shared_ptr<ValueType> firstType, std::shared_ptr<ValueType> secondType) const;
+    bool isBinaryOperationValidForTypes(
+        ExpressionBinaryOperation operation,
+        std::shared_ptr<ValueType> firstType,
+        std::shared_ptr<ValueType> secondType
+    ) const;
 
     std::shared_ptr<ValueType> typeForUnaryOperation(ExpressionUnaryOperation operation, std::shared_ptr<ValueType> type) const;
-    std::shared_ptr<ValueType> typeForBinaryOperation(ExpressionBinaryOperation operation, std::shared_ptr<ValueType> firstType, std::shared_ptr<ValueType> secondType) const;
+    std::shared_ptr<ValueType> typeForBinaryOperation(
+        ExpressionBinaryOperation operation,
+        std::shared_ptr<ValueType> firstType,
+        std::shared_ptr<ValueType> secondType
+    ) const;
 
-    std::shared_ptr<Expression> checkAndTryCasting(std::shared_ptr<Expression> sourceExpression, std::shared_ptr<ValueType> targetType, std::shared_ptr<ValueType> returnType);
+    std::shared_ptr<Expression> checkAndTryCasting(
+        std::shared_ptr<Expression> sourceExpression,
+        std::shared_ptr<ValueType> targetType,
+        std::shared_ptr<ValueType> returnType
+    );
     bool canImplicitCast(std::shared_ptr<ValueType> sourceType, std::shared_ptr<ValueType> targetType);
     std::shared_ptr<ValueType> commonImplicitCastValueType(std::vector<std::shared_ptr<ValueType>> valueTypes);
 
@@ -139,13 +170,34 @@ private:
     void markErrorInvalidAttribute(std::shared_ptr<Location> location, const std::string &name);
     void markErrorInvalidArgumentsCount(std::shared_ptr<Location> location, int actulCount, int expectedCount);
     void markErrorInvalidBuiltIn(std::shared_ptr<Location> location, const std::string &builtInName, std::shared_ptr<ValueType> type);
-    void markErrorInvalidCast(std::shared_ptr<Location> location, std::shared_ptr<ValueType> sourceType, std::shared_ptr<ValueType> targetType);
+    void markErrorInvalidCast(
+        std::shared_ptr<Location> location,
+        std::shared_ptr<ValueType> sourceType,
+        std::shared_ptr<ValueType> targetType
+    );
     void markErrorInvalidName(std::shared_ptr<Location> location, const std::string &name);
-    void markErrorInvalidOperationBinary(std::shared_ptr<Location> location, ExpressionBinaryOperation operation, std::shared_ptr<ValueType> firstType, std::shared_ptr<ValueType> secondType);
-    void markErrorInvalidOperationUnary(std::shared_ptr<Location> location, ExpressionUnaryOperation operation, std::shared_ptr<ValueType> type);
+    void markErrorInvalidOperationBinary(
+        std::shared_ptr<Location> location,
+        ExpressionBinaryOperation operation,
+        std::shared_ptr<ValueType> firstType,
+        std::shared_ptr<ValueType> secondType
+    );
+    void markErrorInvalidOperationUnary(
+        std::shared_ptr<Location> location,
+        ExpressionUnaryOperation operation,
+        std::shared_ptr<ValueType> type
+    );
     void markErrorInvalidPattern(std::shared_ptr<Location> location, std::shared_ptr<Pattern> pattern);
-    void markErrorInvalidRegistration(std::shared_ptr<Location> location, const std::string &identifier, AnalyzerScopeRegisterResult registerResult);
-    void markErrorInvalidType(std::shared_ptr<Location> location, std::shared_ptr<ValueType> actualType, std::shared_ptr<ValueType> expectedType);
+    void markErrorInvalidRegistration(
+        std::shared_ptr<Location> location,
+        const std::string &identifier,
+        AnalyzerScopeRegisterResult registerResult
+    );
+    void markErrorInvalidType(
+        std::shared_ptr<Location> location,
+        std::shared_ptr<ValueType> actualType,
+        std::shared_ptr<ValueType> expectedType
+    );
     void markErrorNameNotAllowed(std::shared_ptr<Location> location, const std::string &name);
     void markErrorNotDefined(std::shared_ptr<Location> location, const std::string &name);
     void markErrorNotImplemented(std::shared_ptr<Location> location, const std::string &protoName, const std::string &memberName);

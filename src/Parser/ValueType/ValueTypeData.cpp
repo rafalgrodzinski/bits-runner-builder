@@ -7,14 +7,8 @@ using namespace std;
 
 // MARK: - Public
 
-ValueTypeData::ValueTypeData(
-    shared_ptr<ValueType> elementValueType,
-    shared_ptr<Expression> countExpression,
-    shared_ptr<Location> location
-):
-ValueType(ValueTypeKind::DATA, location),
-elementValueType(elementValueType),
-countExpression(countExpression) { }
+ValueTypeData::ValueTypeData(shared_ptr<ValueType> elementValueType, shared_ptr<Expression> countExpression, shared_ptr<Location> location):
+ValueType(ValueTypeKind::DATA, location), elementValueType(elementValueType), countExpression(countExpression) { }
 
 shared_ptr<ValueType> ValueTypeData::getElementValueType() const {
     return elementValueType;

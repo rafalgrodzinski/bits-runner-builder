@@ -3,7 +3,7 @@
 
 #include "Statement.h"
 
-class StatementMetaImport: public Statement {
+class StatementMetaImport : public Statement {
 public:
     StatementMetaImport(const std::string &name, std::shared_ptr<Location> location);
 

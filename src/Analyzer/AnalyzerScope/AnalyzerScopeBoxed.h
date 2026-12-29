@@ -24,7 +24,10 @@ public:
     AnalyzerScopeBoxed(AnalyzerScope *parent);
 
     std::shared_ptr<ValueType> getNamedValueType(const std::string &namedValueTypeKey) const;
-    AnalyzerScopeRegisterResult registerNamedValueTypesMap(const std::vector<std::string> &namedValueTypeKeys, const std::vector<std::shared_ptr<ValueType>> &namedValueTypes);
+    AnalyzerScopeRegisterResult registerNamedValueTypesMap(
+        const std::vector<std::string> &namedValueTypeKeys,
+        const std::vector<std::shared_ptr<ValueType>> &namedValueTypes
+    );
 
 private:
     AnalyzerScope *parent;

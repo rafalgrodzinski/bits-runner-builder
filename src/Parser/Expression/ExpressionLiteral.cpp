@@ -79,7 +79,7 @@ shared_ptr<ExpressionLiteral> ExpressionLiteral::expressionLiteralForToken(share
             expression->literalKind = ExpressionLiteralKind::UINT;
             string numString = token->getLexme();
             erase(numString, '_');
-            numString = numString.substr(2, numString.size()-1);
+            numString = numString.substr(2, numString.size() - 1);
             uint64_t value = stoul(numString, nullptr, 2);
             expression->boolValue = false;
             expression->uIntValue = value;
@@ -94,7 +94,7 @@ shared_ptr<ExpressionLiteral> ExpressionLiteral::expressionLiteralForToken(share
                 return nullptr;
             expression->boolValue = false;
             expression->uIntValue = *value;
-            expression->floatValue = *value;            
+            expression->floatValue = *value;
             break;
         }
         case TokenKind::FLOAT: {

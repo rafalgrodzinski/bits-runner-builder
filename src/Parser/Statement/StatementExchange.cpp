@@ -9,9 +9,7 @@ StatementExchange::StatementExchange(
     shared_ptr<Expression> rightExpression,
     shared_ptr<Location> location
 ):
-Statement(StatementKind::EXCHANGE, location),
-leftExpression(leftExpression),
-rightExpression(rightExpression) { }
+Statement(StatementKind::EXCHANGE, location), leftExpression(leftExpression), rightExpression(rightExpression) { }
 
 std::shared_ptr<Expression> StatementExchange::getLeftExpression() {
     return leftExpression;

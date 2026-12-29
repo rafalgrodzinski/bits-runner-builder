@@ -3,7 +3,7 @@
 
 #include "Expression.h"
 
-class ExpressionChained: public Expression {
+class ExpressionChained : public Expression {
 public:
     ExpressionChained(const std::vector<std::shared_ptr<Expression>> &chainExpressions, std::shared_ptr<Location> location);
 

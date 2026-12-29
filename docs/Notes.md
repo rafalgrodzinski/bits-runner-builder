@@ -10,3 +10,4 @@ Available for:
 Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/pull/242):
 - Updated workflow so that macOS x86_64 uses macports instead of brew
 - `data` types can now be compared
+- Added linter script `.lint.sh`

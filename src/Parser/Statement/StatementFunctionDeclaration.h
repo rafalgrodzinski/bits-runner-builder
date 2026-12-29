@@ -14,8 +14,8 @@ enum class FunctionKind {
     PROTO
 };
 
-class StatementFunctionDeclaration: public Statement {
-friend class Parser;
+class StatementFunctionDeclaration : public Statement {
+    friend class Parser;
 
 public:
     StatementFunctionDeclaration(

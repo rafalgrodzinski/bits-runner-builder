@@ -14,8 +14,8 @@ struct EnumField {
     std::shared_ptr<Expression> tagExpression;
 };
 
-class StatementEnum: public Statement {
-friend class Analyzer;
+class StatementEnum : public Statement {
+    friend class Analyzer;
 
 public:
     StatementEnum(

@@ -5,8 +5,8 @@
 
 class Token;
 
-class ValueTypeSimple: public ValueType {
-friend class ValueType;
+class ValueTypeSimple : public ValueType {
+    friend class ValueType;
 
 public:
     static std::shared_ptr<ValueType> NONE;

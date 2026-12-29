@@ -25,10 +25,7 @@ bool Scope::setWrappedValue(const string &identifier, shared_ptr<WrappedValue> w
 }
 
 bool Scope::setAnonymousWrappedValue(std::shared_ptr<WrappedValue> wrappedValue) {
-    bool isSuccess = setWrappedValue(
-        format("${}", scopeLevels.top().anonymousWrappedValuesCount),
-        wrappedValue
-    );
+    bool isSuccess = setWrappedValue(format("${}", scopeLevels.top().anonymousWrappedValuesCount), wrappedValue);
 
     if (isSuccess)
         scopeLevels.top().anonymousWrappedValuesCount++;
@@ -57,7 +54,7 @@ bool Scope::setFunction(const string &name, llvm::Function *function) {
     return true;
 }
 
-llvm::Function* Scope::getFunction(const string &name) const {
+llvm::Function *Scope::getFunction(const string &name) const {
     stack<ScopeLevel> scopeLevels = this->scopeLevels;
 
     while (!scopeLevels.empty()) {
@@ -73,7 +70,7 @@ llvm::Function* Scope::getFunction(const string &name) const {
 bool Scope::setInlineAsm(const string &name, llvm::InlineAsm *inlineAsm) {
     if (scopeLevels.top().rawFunMap[name] != nullptr)
         return false;
-    
+
     scopeLevels.top().rawFunMap[name] = inlineAsm;
     return true;
 }
@@ -110,7 +107,11 @@ llvm::Constant *Scope::getEnumFieldTagValue(const string &enumFieldName) const {
     return nullptr;
 }
 
-bool Scope::setProtoStructType(const string &name, llvm::StructType *structType, const vector<pair<string, shared_ptr<ValueType>>> &members) {
+bool Scope::setProtoStructType(
+    const string &name,
+    llvm::StructType *structType,
+    const vector<pair<string, shared_ptr<ValueType>>> &members
+) {
     scopeLevels.top().protoStructTypesMap[name] = structType;
     scopeLevels.top().protoStructMembersMap[name] = members;
 
@@ -163,12 +164,12 @@ llvm::StructType *Scope::getStructType(const string &structName) const {
 }
 
 optional<int> Scope::getStructMemberIndex(const string &structName, const string &memberName) const {
-        stack<ScopeLevel> scopeLevels = this->scopeLevels;
+    stack<ScopeLevel> scopeLevels = this->scopeLevels;
 
     while (!scopeLevels.empty()) {
         if (scopeLevels.top().structMembersMap.contains(structName)) {
             vector<string> memberNames = scopeLevels.top().structMembersMap[structName];
-            for (int i=0; i<memberNames.size(); i++) {
+            for (int i = 0; i < memberNames.size(); i++) {
                 if (memberNames[i].compare(memberName) == 0)
                     return i;
             }

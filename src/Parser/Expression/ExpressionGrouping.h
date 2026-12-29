@@ -3,7 +3,7 @@
 
 #include "Expression.h"
 
-class ExpressionGrouping: public Expression {
+class ExpressionGrouping : public Expression {
 public:
     ExpressionGrouping(std::shared_ptr<Expression> subExpression, std::shared_ptr<Location> location);
 

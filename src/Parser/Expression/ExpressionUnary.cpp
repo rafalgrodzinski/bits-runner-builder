@@ -13,7 +13,7 @@ Expression(ExpressionKind::UNARY, nullptr, location) { }
 shared_ptr<ExpressionUnary> ExpressionUnary::expression(shared_ptr<Token> token, shared_ptr<Expression> subExpression) {
     if (subExpression == nullptr)
         return nullptr;
-        
+
     shared_ptr<ExpressionUnary> expression = make_shared<ExpressionUnary>(token->getLocation());
     expression->subExpression = subExpression;
 

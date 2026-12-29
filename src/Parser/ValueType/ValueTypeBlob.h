@@ -8,8 +8,8 @@
 
 class SymbolName;
 
-class ValueTypeBlob: public ValueType {
-friend class Analyzer;
+class ValueTypeBlob : public ValueType {
+    friend class Analyzer;
 
 public:
     ValueTypeBlob(

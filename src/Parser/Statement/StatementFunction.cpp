@@ -24,7 +24,8 @@ isVisibleOutside(isVisibleOutside),
 kind(kind),
 name(name),
 arguments(arguments),
-returnValueType(returnValueType), statementBlock(statementBlock) {
+returnValueType(returnValueType),
+statementBlock(statementBlock) {
     // setup statements
     vector<shared_ptr<Statement>> statements = statementBlock->getStatements();
     if (!statements.empty() && statements.back()->getKind() == StatementKind::RETURN)
@@ -86,13 +87,5 @@ shared_ptr<StatementBlock> StatementFunction::getStatementBlock() const {
 }
 
 shared_ptr<StatementFunctionDeclaration> StatementFunction::getDeclaration() const {
-    return make_shared<StatementFunctionDeclaration>(
-        isVisibleOutside,
-        kind,
-        name,
-        moduleName,
-        arguments,
-        returnValueType,
-        getLocation()
-    );
+    return make_shared<StatementFunctionDeclaration>(isVisibleOutside, kind, name, moduleName, arguments, returnValueType, getLocation());
 }

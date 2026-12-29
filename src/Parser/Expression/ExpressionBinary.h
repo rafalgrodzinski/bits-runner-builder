@@ -31,12 +31,21 @@ enum class ExpressionBinaryOperation {
     MOD
 };
 
-class ExpressionBinary: public Expression {
-friend class Analyzer;
+class ExpressionBinary : public Expression {
+    friend class Analyzer;
 
 public:
-    static std::shared_ptr<ExpressionBinary> expression(const std::vector<std::shared_ptr<Token>> &tokens, std::shared_ptr<Expression> left, std::shared_ptr<Expression> right);
-    static std::shared_ptr<ExpressionBinary> expression(ExpressionBinaryOperation operation, std::shared_ptr<Expression> left, std::shared_ptr<Expression> right, std::shared_ptr<Location> location);
+    static std::shared_ptr<ExpressionBinary> expression(
+        const std::vector<std::shared_ptr<Token>> &tokens,
+        std::shared_ptr<Expression> left,
+        std::shared_ptr<Expression> right
+    );
+    static std::shared_ptr<ExpressionBinary> expression(
+        ExpressionBinaryOperation operation,
+        std::shared_ptr<Expression> left,
+        std::shared_ptr<Expression> right,
+        std::shared_ptr<Location> location
+    );
 
     ExpressionBinary(std::shared_ptr<Location> location);
 

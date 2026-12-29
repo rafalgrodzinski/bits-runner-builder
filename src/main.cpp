@@ -1,23 +1,23 @@
-#include <iostream>
-#include <fstream>
-#include <filesystem>
 #include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
 
 #include <llvm/Support/CommandLine.h>
 
 #include "Module/Module.h"
 #include "Module/ModulesStore.h"
 
-#include "Lexer/Token.h"
 #include "Lexer/Lexer.h"
+#include "Lexer/Token.h"
 
 #include "Parser/Parser.h"
 #include "Parser/Statement/Statement.h"
 
 #include "Analyzer/Analyzer.h"
 
-#include "ModuleBuilder/ModuleBuilder.h"
 #include "CodeGenerator/CodeGenerator.h"
+#include "ModuleBuilder/ModuleBuilder.h"
 
 #include "Logger.h"
 
@@ -90,29 +90,17 @@ int main(int argc, char **argv) {
     );
 
     // input files
-    llvm::cl::list<string> inputFileNames(
-        llvm::cl::Positional,
-        llvm::cl::desc("<input file>"),
-        llvm::cl::ZeroOrMore,
-        llvm::cl::cat(mainOptions)
-    );
+    llvm::cl::list<string>
+        inputFileNames(llvm::cl::Positional, llvm::cl::desc("<input file>"), llvm::cl::ZeroOrMore, llvm::cl::cat(mainOptions));
 
     // Target Options
     llvm::cl::OptionCategory targetOptions(" Target Options");
 
     // target triple
-    llvm::cl::opt<string> targetTriple(
-        "triple",
-        llvm::cl::desc("Target triple"),
-        llvm::cl::cat(targetOptions)
-    );
+    llvm::cl::opt<string> targetTriple("triple", llvm::cl::desc("Target triple"), llvm::cl::cat(targetOptions));
 
     // architecture
-    llvm::cl::opt<string> architecture(
-        "arch",
-        llvm::cl::desc("Target architecture"),
-        llvm::cl::cat(targetOptions)
-    );
+    llvm::cl::opt<string> architecture("arch", llvm::cl::desc("Target architecture"), llvm::cl::cat(targetOptions));
 
     // relocation model
     llvm::cl::opt<CodeGenerator::RelocationModel> relocationModel(
@@ -176,18 +164,26 @@ int main(int argc, char **argv) {
         llvm::cl::values(
             clEnumValN(CodeGenerator::Options::FUNCTION_SECTIONS, "function-sections", "Place each function in its own section"),
             clEnumValN(CodeGenerator::Options::NO_BSS, "no-zero-initialized-in-bss", "Don't place zero initialized data in BSS"),
-            clEnumValN(CodeGenerator::Options::STACK_SIZES, "stack-sizes", "Provide used stack information per function. Readable with llvm-readobj --stack-sizes")
+            clEnumValN(
+                CodeGenerator::Options::STACK_SIZES,
+                "stack-sizes",
+                "Provide used stack information per function. Readable with llvm-readobj --stack-sizes"
+            )
         ),
         llvm::cl::cat(targetOptions)
     );
 
-    llvm::cl::extrahelp("\n More Info:\n\n  Check the GitHub page at https://github.com/rafalgrodzinski/bits-runner-builder for more information on the BRC language\n");
+    llvm::cl::extrahelp(
+        "\n More Info:\n\n  Check the GitHub page at https://github.com/rafalgrodzinski/bits-runner-builder for more information on the "
+        "BRC language\n"
+    );
     llvm::cl::ParseCommandLineOptions(argc, argv, "Bits Runner Builder - LLVM based compiler for the Bits Runner Code language");
 
     // Check if input files have been provided
     if (inputFileNames.empty()) {
         cout << "🔥 No input files have been provided." << endl;
-        cout << "For more information try brb --help or check the GitHub page at https://github.com/rafalgrodzinski/bits-runner-builder" << endl;
+        cout << "For more information try brb --help or check the GitHub page at https://github.com/rafalgrodzinski/bits-runner-builder"
+             << endl;
         exit(1);
     }
 
@@ -209,9 +205,9 @@ int main(int argc, char **argv) {
 
     time_t totalTimeStamp = clock();
     // For each source, scan it, parse it, and then fill appropriate maps (corresponding to the defined modules)
-    for (int i=0; i<sources.size(); i++) {
+    for (int i = 0; i < sources.size(); i++) {
         time_t timeStamp;
-    
+
         // Scanning
         if (verbosity >= Verbosity::V1)
             cout << format("🔍 Scanning \"{}\"", inputFileNames[i]) << endl;
@@ -224,7 +220,7 @@ int main(int argc, char **argv) {
 
         if (verbosity >= Verbosity::V2)
             cout << format("⏱️ Scanned \"{}\" in {:.6f} seconds", inputFileNames[i], (float)timeStamp / CLOCKS_PER_SEC) << endl << endl;
-    
+
         if (verbosity >= Verbosity::V3) {
             Logger::print(tokens);
             cout << endl;
@@ -258,7 +254,8 @@ int main(int argc, char **argv) {
         totalAnalysisTime += timeStamp;
 
         if (verbosity >= Verbosity::V2)
-            cout << format("⏱️ Analyzed module \"{}\" in {:.6f} seconds", module->getName(), (float)timeStamp / CLOCKS_PER_SEC) << endl << endl;
+            cout << format("⏱️ Analyzed module \"{}\" in {:.6f} seconds", module->getName(), (float)timeStamp / CLOCKS_PER_SEC) << endl
+                 << endl;
 
         // Print module
         if (verbosity >= Verbosity::V3) {
@@ -268,7 +265,8 @@ int main(int argc, char **argv) {
     }
 
     // Specify code generator for desired target
-    CodeGenerator codeGenerator(targetTriple, architecture, relocationModel, codeModel, optimizationLevel, callingConvention, options.getBits());
+    CodeGenerator
+        codeGenerator(targetTriple, architecture, relocationModel, codeModel, optimizationLevel, callingConvention, options.getBits());
 
     for (shared_ptr<Module> module : modulesStore.getModules()) {
         time_t timeStamp;
@@ -298,17 +296,43 @@ int main(int argc, char **argv) {
         totalCodeGnerationTime += timeStamp;
 
         if (verbosity >= Verbosity::V2)
-            cout << format("⏱️ Generated code for \"{}\" in {:.6f} seconds", module->getName(), (float)timeStamp / CLOCKS_PER_SEC) << endl << endl;
+            cout << format("⏱️ Generated code for \"{}\" in {:.6f} seconds", module->getName(), (float)timeStamp / CLOCKS_PER_SEC) << endl
+                 << endl;
     }
     totalTimeStamp = clock() - totalTimeStamp;
 
     if (verbosity >= Verbosity::V2) {
         cout << "⏱️ Time taken" << endl;
-        cout << format("Scanning: {:.6f} seconds ({:.2f}%)", (float)totalScanTime / CLOCKS_PER_SEC, (float)totalScanTime / totalTimeStamp * 100) << endl;
-        cout << format("Parsing: {:.6f} seconds ({:.2f}%)", (float)totalParseTime / CLOCKS_PER_SEC, (float)totalParseTime / totalTimeStamp * 100) << endl;
-        cout << format("Analysis: {:.6f} seconds ({:.2f}%)", (float)totalAnalysisTime / CLOCKS_PER_SEC, (float)totalAnalysisTime / totalTimeStamp * 100) << endl;
-        cout << format("Module building: {:.6f} seconds ({:.2f}%)", (float)totalModuleBuildTime / CLOCKS_PER_SEC, (float)totalModuleBuildTime / totalTimeStamp * 100) << endl;
-        cout << format("Code generation: {:.6f} seconds ({:.2f}%)", (float)totalCodeGnerationTime / CLOCKS_PER_SEC, (float)totalCodeGnerationTime / totalTimeStamp * 100) << endl;
+        cout << format(
+                    "Scanning: {:.6f} seconds ({:.2f}%)",
+                    (float)totalScanTime / CLOCKS_PER_SEC,
+                    (float)totalScanTime / totalTimeStamp * 100
+                )
+             << endl;
+        cout << format(
+                    "Parsing: {:.6f} seconds ({:.2f}%)",
+                    (float)totalParseTime / CLOCKS_PER_SEC,
+                    (float)totalParseTime / totalTimeStamp * 100
+                )
+             << endl;
+        cout << format(
+                    "Analysis: {:.6f} seconds ({:.2f}%)",
+                    (float)totalAnalysisTime / CLOCKS_PER_SEC,
+                    (float)totalAnalysisTime / totalTimeStamp * 100
+                )
+             << endl;
+        cout << format(
+                    "Module building: {:.6f} seconds ({:.2f}%)",
+                    (float)totalModuleBuildTime / CLOCKS_PER_SEC,
+                    (float)totalModuleBuildTime / totalTimeStamp * 100
+                )
+             << endl;
+        cout << format(
+                    "Code generation: {:.6f} seconds ({:.2f}%)",
+                    (float)totalCodeGnerationTime / CLOCKS_PER_SEC,
+                    (float)totalCodeGnerationTime / totalTimeStamp * 100
+                )
+             << endl;
         cout << format("Total: {:.6f} seconds", (float)totalTimeStamp / CLOCKS_PER_SEC) << endl;
     }
 

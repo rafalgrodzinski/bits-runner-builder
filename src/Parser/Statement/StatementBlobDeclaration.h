@@ -5,13 +5,9 @@
 
 class SymbolName;
 
-class StatementBlobDeclaration: public Statement {
+class StatementBlobDeclaration : public Statement {
 public:
-    StatementBlobDeclaration(
-        bool isVisibleOutside,
-        std::shared_ptr<SymbolName> symbolName,
-        std::shared_ptr<Location> location
-    );
+    StatementBlobDeclaration(bool isVisibleOutside, std::shared_ptr<SymbolName> symbolName, std::shared_ptr<Location> location);
 
     bool getIsVisibleOutside() const;
     std::shared_ptr<SymbolName> getSymbolName() const;

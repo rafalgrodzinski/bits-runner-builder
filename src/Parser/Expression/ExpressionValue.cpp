@@ -10,7 +10,11 @@ shared_ptr<ExpressionValue> ExpressionValue::simple(const string &identifier, sh
     return expression;
 }
 
-shared_ptr<ExpressionValue> ExpressionValue::data(const string &identifier, shared_ptr<Expression> indexExpression, shared_ptr<Location> location) {
+shared_ptr<ExpressionValue> ExpressionValue::data(
+    const string &identifier,
+    shared_ptr<Expression> indexExpression,
+    shared_ptr<Location> location
+) {
     shared_ptr<ExpressionValue> expression = make_shared<ExpressionValue>(identifier, location);
     expression->valueKind = ExpressionValueKind::DATA;
     expression->indexExpression = indexExpression;

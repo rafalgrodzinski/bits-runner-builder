@@ -14,7 +14,7 @@ std::shared_ptr<ValueType> AnalyzerScopeVariable::getValueType(const std::string
     vector<AnalyzerScope::ScopeLevel> &scopeLevels = parent->scopeLevels;
 
     for (auto sit = scopeLevels.rbegin(); sit != scopeLevels.rend(); sit++) {
-        auto it = (*sit).scopeLevelVariable.valueTypesMap.find(identifier);        
+        auto it = (*sit).scopeLevelVariable.valueTypesMap.find(identifier);
         if (it != (*sit).scopeLevelVariable.valueTypesMap.end()) {
             shared_ptr<ValueType> valueType = (*sit).scopeLevelVariable.valueTypesMap[identifier]->clone();
             valueType->setLocation(location);
@@ -25,7 +25,11 @@ std::shared_ptr<ValueType> AnalyzerScopeVariable::getValueType(const std::string
     return nullptr;
 }
 
-AnalyzerScopeRegisterResult AnalyzerScopeVariable::registerValueType(const std::string &identifier, std::shared_ptr<ValueType> valueType, bool isDefinition) {
+AnalyzerScopeRegisterResult AnalyzerScopeVariable::registerValueType(
+    const std::string &identifier,
+    std::shared_ptr<ValueType> valueType,
+    bool isDefinition
+) {
     AnalyzerScope::ScopeLevel &topScopeLevels = parent->scopeLevels.back();
 
     // Figure out existing registration state
@@ -37,11 +41,11 @@ AnalyzerScopeRegisterResult AnalyzerScopeVariable::registerValueType(const std::
     // Cannot define multiple times
     if (state == AnalyzerScopeState::DEFINED && isDefinition) {
         return AnalyzerScopeRegisterResult::FAILURE_ALREAD_DEFINED;
-    // Declared type has to match
+        // Declared type has to match
     } else if (state != AnalyzerScopeState::NOT_REGISTERED && !isDefinition) {
         shared_ptr<ValueType> registeredValueType = topScopeLevels.scopeLevelVariable.valueTypesMap[identifier];
         if (registeredValueType->isEqual(valueType)) {
-            return AnalyzerScopeRegisterResult::SUCCES;
+            return AnalyzerScopeRegisterResult::SUCCESS;
         } else {
             return AnalyzerScopeRegisterResult::FAILURE_ALREADY_DECLARED;
         }
@@ -55,18 +59,15 @@ AnalyzerScopeRegisterResult AnalyzerScopeVariable::registerValueType(const std::
         topScopeLevels.scopeLevelVariable.statesMap[identifier] = AnalyzerScopeState::DECLARED;
     }
 
-    return AnalyzerScopeRegisterResult::SUCCES;
+    return AnalyzerScopeRegisterResult::SUCCESS;
 }
 
 AnalyzerScopeRegisterResult AnalyzerScopeVariable::registerAnonymousValueType(std::shared_ptr<ValueType> valueType) {
-    AnalyzerScopeRegisterResult result = registerValueType(
-        format("${}", parent->scopeLevels.back().scopeLevelVariable.anonymousValueTypesCount),
-        valueType,
-        true
-    );
+    AnalyzerScopeRegisterResult result =
+        registerValueType(format("${}", parent->scopeLevels.back().scopeLevelVariable.anonymousValueTypesCount), valueType, true);
 
-    if (result == AnalyzerScopeRegisterResult::SUCCES)
+    if (result == AnalyzerScopeRegisterResult::SUCCESS)
         parent->scopeLevels.back().scopeLevelVariable.anonymousValueTypesCount++;
-    
+
     return result;
 }

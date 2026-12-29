@@ -1,10 +1,10 @@
 #ifndef VALUE_TYPE_PROTO_H
 #define VALUE_TYPE_PROTO_H
 
-#include "ValueType.h"
 #include "Parser/SymbolName.h"
+#include "ValueType.h"
 
-class ValueTypeProto: public ValueType {
+class ValueTypeProto : public ValueType {
 public:
     ValueTypeProto(const std::string &name, std::shared_ptr<Location> location);
 

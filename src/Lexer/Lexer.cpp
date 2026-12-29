@@ -1,8 +1,8 @@
 #include "Lexer.h"
 
 #include "Error.h"
-#include "Logger.h"
 #include "Location.h"
+#include "Logger.h"
 #include "Token.h"
 
 using namespace std;
@@ -21,14 +21,14 @@ vector<shared_ptr<Token>> Lexer::getTokens() {
 
     tokens.clear();
     errors.clear();
-    
+
     shared_ptr<Token> token;
     do {
         if (token = nextToken()) {
             // Don't add new line as the first token
             if (tokens.empty() && token->isOfKind({TokenKind::NEW_LINE}))
                 continue;
-            
+
             // Insert an additional new line just before end
             if (token->getKind() == TokenKind::END && !tokens.empty() && tokens.back()->getKind() != TokenKind::NEW_LINE)
                 tokens.push_back(make_shared<Token>(TokenKind::NEW_LINE, "\n", token->getLocation()));
@@ -74,21 +74,21 @@ shared_ptr<Token> Lexer::nextToken() {
                 tryStartingRawSourceParsing();
                 return token;
             }
-    
+
             // eof
             if (token = matchEnd())
                 return token;
 
             // if either not found, go to then next character
             currentIndex++;
-        } while(true);
+        } while (true);
     }
 
     // ignore /* */ comment
     token = match(TokenKind::END, "/*", false); // dummy token kind
     if (token) {
         shared_ptr<Token> newLineToken = nullptr; // we want to return the first new line we come accross
-        int depth = 1; // so we can embed comments inside each other
+        int depth = 1;                            // so we can embed comments inside each other
         while (depth > 0) {
             // new line
             token = match(TokenKind::NEW_LINE, "\n", false);
@@ -174,8 +174,8 @@ shared_ptr<Token> Lexer::nextToken() {
         return token;
 
     if (token = match(TokenKind::LEFT_ARROW, "<-", false))
-         return token;
-        
+        return token;
+
     if (token = match(TokenKind::RIGHT_ARROW, "->", false))
         return token;
 
@@ -214,10 +214,10 @@ shared_ptr<Token> Lexer::nextToken() {
     // comparison
     if (token = match(TokenKind::NOT_EQUAL, "!=", false))
         return token;
-    
+
     if (token = match(TokenKind::EQUAL, "=", false))
         return token;
-    
+
     if (token = match(TokenKind::LESS_EQUAL, "<=", false))
         return token;
 
@@ -234,7 +234,7 @@ shared_ptr<Token> Lexer::nextToken() {
     // arithmetic
     if (token = match(TokenKind::PLUS, "+", false))
         return token;
-    
+
     if (token = match(TokenKind::MINUS, "-", false))
         return token;
 
@@ -294,14 +294,14 @@ shared_ptr<Token> Lexer::nextToken() {
 
     if (token = match(TokenKind::MATCH, "match", true))
         return token;
-    
+
     // literal
     if (token = match(TokenKind::BOOL, "true", true))
         return token;
 
     if (token = match(TokenKind::BOOL, "false", true))
         return token;
-    
+
     if (token = matchFloat())
         return token;
 
@@ -334,7 +334,7 @@ shared_ptr<Token> Lexer::nextToken() {
 
     if (token = match(TokenKind::M_IMPORT, "@import", true))
         return token;
-        
+
     if (token = match(TokenKind::M_MODULE, "@module", true))
         return token;
 
@@ -352,7 +352,7 @@ shared_ptr<Token> Lexer::nextToken() {
         tryStartingRawSourceParsing();
         return token;
     }
-    
+
     // eof
     if (token = matchEnd())
         return token;
@@ -382,26 +382,27 @@ shared_ptr<Token> Lexer::matchFloat() {
     // Match digit or _ if it's not in the first position
     while (nextIndex < source.length() && (isDecDigit(nextIndex) || (source.at(nextIndex) == '_' && nextIndex > currentIndex)))
         nextIndex++;
-    
+
     // Last character should be . and it shouldn't be preceeded by _
-    if (nextIndex >= source.length() || source.at(nextIndex) != '.' || source.at(nextIndex-1) == '_')
+    if (nextIndex >= source.length() || source.at(nextIndex) != '.' || source.at(nextIndex - 1) == '_')
         return nullptr;
     else
         nextIndex++;
 
     int fractionalIndex = nextIndex;
-    
+
     // Match digit or _ if it's not in the first position
     while (nextIndex < source.length() && (isDecDigit(nextIndex) || (source.at(nextIndex) == '_' && nextIndex > fractionalIndex)))
         nextIndex++;
 
     // Next symbol should be separator and the last symbol shouldn't be _ or .
-    if (nextIndex == fractionalIndex || !isSeparator(nextIndex) || source.at(nextIndex-1) == '_') {
+    if (nextIndex == fractionalIndex || !isSeparator(nextIndex) || source.at(nextIndex - 1) == '_') {
         return nullptr;
     }
 
     string lexme = source.substr(currentIndex, nextIndex - currentIndex);
-    shared_ptr<Token> token = make_shared<Token>(TokenKind::FLOAT, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
+    shared_ptr<Token> token =
+        make_shared<Token>(TokenKind::FLOAT, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
     advanceWithToken(token);
     return token;
 }
@@ -412,13 +413,14 @@ shared_ptr<Token> Lexer::matchIntegerDec() {
     // Match digit or _ if it's not in the first position
     while (nextIndex < source.length() && (isDecDigit(nextIndex) || (source.at(nextIndex) == '_' && nextIndex > currentIndex)))
         nextIndex++;
-    
+
     // Resulting number shouldn't be empty, should be separated on the right, and _ shouldn't be the last character
-    if (nextIndex == currentIndex || !isSeparator(nextIndex) || source.at(nextIndex-1) == '_')
+    if (nextIndex == currentIndex || !isSeparator(nextIndex) || source.at(nextIndex - 1) == '_')
         return nullptr;
-    
+
     string lexme = source.substr(currentIndex, nextIndex - currentIndex);
-    shared_ptr<Token> token = make_shared<Token>(TokenKind::INTEGER_DEC, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
+    shared_ptr<Token> token =
+        make_shared<Token>(TokenKind::INTEGER_DEC, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
     advanceWithToken(token);
     return token;
 }
@@ -434,15 +436,16 @@ shared_ptr<Token> Lexer::matchIntegerHex() {
         return nullptr;
 
     // Include _ which is not on the first position
-    while (nextIndex < source.length() && (isHexDigit(nextIndex) || (nextIndex > currentIndex+2 && source.at(nextIndex) == '_')))
+    while (nextIndex < source.length() && (isHexDigit(nextIndex) || (nextIndex > currentIndex + 2 && source.at(nextIndex) == '_')))
         nextIndex++;
 
     // Resulting number shouldn't be empty, should be separated on the right, and _ shouldn't be the last character
-    if (nextIndex == currentIndex+2 || !isSeparator(nextIndex) || source.at(nextIndex-1) == '_')
+    if (nextIndex == currentIndex + 2 || !isSeparator(nextIndex) || source.at(nextIndex - 1) == '_')
         return nullptr;
-    
+
     string lexme = source.substr(currentIndex, nextIndex - currentIndex);
-    shared_ptr<Token> token = make_shared<Token>(TokenKind::INTEGER_HEX, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
+    shared_ptr<Token> token =
+        make_shared<Token>(TokenKind::INTEGER_HEX, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
     advanceWithToken(token);
     return token;
 }
@@ -457,16 +460,17 @@ shared_ptr<Token> Lexer::matchIntegerBin() {
     if (source.at(nextIndex++) != '0' || source.at(nextIndex++) != 'b')
         return nullptr;
 
-    // Include _ which is not on the first position    
-    while (nextIndex < source.length() && (isBinDigit(nextIndex) || (nextIndex > currentIndex+2 && source.at(nextIndex) == '_')))
+    // Include _ which is not on the first position
+    while (nextIndex < source.length() && (isBinDigit(nextIndex) || (nextIndex > currentIndex + 2 && source.at(nextIndex) == '_')))
         nextIndex++;
-    
+
     // Resulting number shouldn't be empty, should be separated on the right, and _ shouldn't be the last character
-    if (nextIndex == currentIndex || !isSeparator(nextIndex) || source.at(nextIndex-1) == '_')
+    if (nextIndex == currentIndex || !isSeparator(nextIndex) || source.at(nextIndex - 1) == '_')
         return nullptr;
-    
+
     string lexme = source.substr(currentIndex, nextIndex - currentIndex);
-    shared_ptr<Token> token = make_shared<Token>(TokenKind::INTEGER_BIN, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
+    shared_ptr<Token> token =
+        make_shared<Token>(TokenKind::INTEGER_BIN, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
     advanceWithToken(token);
     return token;
 }
@@ -480,15 +484,16 @@ shared_ptr<Token> Lexer::matchIntegerChar() {
     bool isClosing = false;
     do {
         nextIndex++;
-        isClosing = (source.at(nextIndex) == '\'' && (source.at(nextIndex - 1) != '\\')) ||
-            (nextIndex >= 2 && source.at(nextIndex - 2) == '\\');
-    } while (nextIndex < source.length()-1 && !isClosing);
+        isClosing =
+            (source.at(nextIndex) == '\'' && (source.at(nextIndex - 1) != '\\')) || (nextIndex >= 2 && source.at(nextIndex - 2) == '\\');
+    } while (nextIndex < source.length() - 1 && !isClosing);
 
     if (!isClosing)
         return nullptr;
 
     string lexme = source.substr(currentIndex, nextIndex - currentIndex + 1);
-    shared_ptr<Token> token = make_shared<Token>(TokenKind::INTEGER_CHAR, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
+    shared_ptr<Token> token =
+        make_shared<Token>(TokenKind::INTEGER_CHAR, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
     advanceWithToken(token);
     return token;
 }
@@ -503,7 +508,7 @@ shared_ptr<Token> Lexer::matchString() {
     bool shouldEscape = false;
     do {
         nextIndex++;
-        
+
         // not escaping characters
         if (!shouldEscape) {
             switch (source.at(nextIndex)) {
@@ -514,7 +519,7 @@ shared_ptr<Token> Lexer::matchString() {
                     isClosing = true;
                     break;
             }
-        // escape one character
+            // escape one character
         } else {
             shouldEscape = false;
         }
@@ -524,7 +529,8 @@ shared_ptr<Token> Lexer::matchString() {
         return nullptr;
 
     string lexme = source.substr(currentIndex, nextIndex - currentIndex + 1);
-    shared_ptr<Token> token = make_shared<Token>(TokenKind::STRING, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
+    shared_ptr<Token> token =
+        make_shared<Token>(TokenKind::STRING, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
     advanceWithToken(token);
     return token;
 }
@@ -536,11 +542,13 @@ shared_ptr<Token> Lexer::matchType() {
         return nullptr;
 
     // TYPE < TYPE [..]
-    if (tokens.size() >= 2 && tokens.back()->getKind() == TokenKind::LEFT_ANGLE_BRACKET && tokens.at(tokens.size() - 2)->getKind() != TokenKind::TYPE)
+    if (tokens.size() >= 2 && tokens.back()->getKind() == TokenKind::LEFT_ANGLE_BRACKET &&
+        tokens.at(tokens.size() - 2)->getKind() != TokenKind::TYPE)
         return nullptr;
 
     // .ANY < TYPE [..]
-    if (tokens.size() >= 3 && tokens.back()->getKind() == TokenKind::LEFT_ANGLE_BRACKET && tokens.at(tokens.size() - 3)->getKind() == TokenKind::DOT)
+    if (tokens.size() >= 3 && tokens.back()->getKind() == TokenKind::LEFT_ANGLE_BRACKET &&
+        tokens.at(tokens.size() - 3)->getKind() == TokenKind::DOT)
         return nullptr;
 
     while (nextIndex < source.length() && isIdentifier(nextIndex))
@@ -550,7 +558,8 @@ shared_ptr<Token> Lexer::matchType() {
         return nullptr;
 
     string lexme = source.substr(currentIndex, nextIndex - currentIndex);
-    shared_ptr<Token> token = make_shared<Token>(TokenKind::TYPE, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
+    shared_ptr<Token> token =
+        make_shared<Token>(TokenKind::TYPE, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
     advanceWithToken(token);
     return token;
 }
@@ -567,20 +576,19 @@ shared_ptr<Token> Lexer::matchIdentifier() {
     string lexme = source.substr(currentIndex, nextIndex - currentIndex);
 
     // Special case for misplaced type tokens
-    if (
-        lexme.compare("bool") == 0 ||
-        lexme.compare("u8") == 0 || lexme.compare("u16") == 0 || lexme.compare("u32") == 0 || lexme.compare("u64") == 0 ||
-        lexme.compare("s8") == 0 || lexme.compare("s16") == 0 || lexme.compare("s32") == 0 || lexme.compare("s64") == 0 ||
-        lexme.compare("f32") == 0 || lexme.compare("f64") == 0 ||
-        lexme.compare("a") == 0 || lexme.compare("ptr") == 0 || lexme.compare("ptr_volatile") == 0 ||
-        lexme.compare("data") == 0 || lexme.compare("blob") == 0 || lexme.compare("blob_pack") == 0 || lexme.compare("proto") == 0 || lexme.compare("boxed") == 0
-    ){
-        shared_ptr<Token> token = make_shared<Token>(TokenKind::TYPE, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
+    if (lexme.compare("bool") == 0 || lexme.compare("u8") == 0 || lexme.compare("u16") == 0 || lexme.compare("u32") == 0 ||
+        lexme.compare("u64") == 0 || lexme.compare("s8") == 0 || lexme.compare("s16") == 0 || lexme.compare("s32") == 0 ||
+        lexme.compare("s64") == 0 || lexme.compare("f32") == 0 || lexme.compare("f64") == 0 || lexme.compare("a") == 0 ||
+        lexme.compare("ptr") == 0 || lexme.compare("ptr_volatile") == 0 || lexme.compare("data") == 0 || lexme.compare("blob") == 0 ||
+        lexme.compare("blob_pack") == 0 || lexme.compare("proto") == 0 || lexme.compare("boxed") == 0) {
+        shared_ptr<Token> token =
+            make_shared<Token>(TokenKind::TYPE, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
         advanceWithToken(token);
         return token;
     }
 
-    shared_ptr<Token> token = make_shared<Token>(TokenKind::IDENTIFIER, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
+    shared_ptr<Token> token =
+        make_shared<Token>(TokenKind::IDENTIFIER, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
     advanceWithToken(token);
     return token;
 }
@@ -611,7 +619,8 @@ shared_ptr<Token> Lexer::matchRawSourceLine() {
         nextIndex++;
 
     string lexme = source.substr(currentIndex, nextIndex - currentIndex);
-    shared_ptr<Token> token =  make_shared<Token>(TokenKind::RAW_SOURCE_LINE, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
+    shared_ptr<Token> token =
+        make_shared<Token>(TokenKind::RAW_SOURCE_LINE, lexme, make_shared<Location>(currentFileName, currentLine, currentColumn));
     advanceWithToken(token);
     currentIndex++; // skip newline
     return token;
@@ -620,7 +629,7 @@ shared_ptr<Token> Lexer::matchRawSourceLine() {
 shared_ptr<Token> Lexer::matchEnd() {
     if (currentIndex >= source.length())
         return make_shared<Token>(TokenKind::END, "", make_shared<Location>(currentFileName, currentLine, currentColumn));
-    
+
     return nullptr;
 }
 
@@ -718,10 +727,5 @@ void Lexer::markError() {
     } else {
         lexme = "EOF";
     }
-    errors.push_back(
-        Error::lexerError(
-            make_shared<Location>(currentFileName, currentLine, currentColumn),
-            lexme
-        )
-    );
+    errors.push_back(Error::lexerError(make_shared<Location>(currentFileName, currentLine, currentColumn), lexme));
 }

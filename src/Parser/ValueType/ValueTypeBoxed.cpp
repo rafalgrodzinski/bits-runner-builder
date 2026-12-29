@@ -9,9 +9,7 @@ ValueTypeBoxed::ValueTypeBoxed(
     shared_ptr<ValueType> boxedValueType,
     shared_ptr<Location> location
 ):
-ValueType(ValueTypeKind::BOXED, location),
-namedValueTypeKey(namedValueTypeKey),
-boxedValueType(boxedValueType) { }
+ValueType(ValueTypeKind::BOXED, location), namedValueTypeKey(namedValueTypeKey), boxedValueType(boxedValueType) { }
 
 optional<string> ValueTypeBoxed::getNamedValueTypeKey() const {
     return namedValueTypeKey;

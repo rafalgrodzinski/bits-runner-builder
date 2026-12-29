@@ -9,13 +9,13 @@
 #include <llvm/ADT/APInt.h>
 #include <llvm/ADT/APSInt.h>
 #include <llvm/IR/Constants.h>
-#include <llvm/IR/InlineAsm.h>
 #include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/InlineAsm.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Verifier.h>
-#include <llvm/Support/raw_ostream.h>
 #include <llvm/Support/Error.h>
+#include <llvm/Support/raw_ostream.h>
 #include <llvm/Target/TargetMachine.h>
 
 class Error;
@@ -150,10 +150,29 @@ private:
     std::shared_ptr<WrappedValue> wrappedValueForExpression(std::shared_ptr<ExpressionUnary> expressionUnary);
     std::shared_ptr<WrappedValue> wrappedValueForExpression(std::shared_ptr<ExpressionValue> expressionValue);
 
-    std::shared_ptr<WrappedValue> wrappedValueForBuiltIn(std::shared_ptr<WrappedValue> parentWrappedValue, std::shared_ptr<Expression> parentExpression, std::shared_ptr<Expression> expression);
-    std::shared_ptr<WrappedValue> wrappedValueForCall(llvm::Value *callee, llvm::FunctionType *funType, const std::vector<llvm::Value*> &implicitArguments, const std::vector<std::shared_ptr<Expression>> &argumentExpressions, std::shared_ptr<ValueType> valueType);
-    std::shared_ptr<WrappedValue> wrappedValueForCast(std::shared_ptr<WrappedValue> wrappedValue, std::shared_ptr<ValueType> targetValueType, bool shouldClamp);
-    std::shared_ptr<WrappedValue> wrappedValueForValue(llvm::Value *value, llvm::Value *pointerValue, llvm::Type *type, std::shared_ptr<Expression> expression);
+    std::shared_ptr<WrappedValue> wrappedValueForBuiltIn(
+        std::shared_ptr<WrappedValue> parentWrappedValue,
+        std::shared_ptr<Expression> parentExpression,
+        std::shared_ptr<Expression> expression
+    );
+    std::shared_ptr<WrappedValue> wrappedValueForCall(
+        llvm::Value *callee,
+        llvm::FunctionType *funType,
+        const std::vector<llvm::Value *> &implicitArguments,
+        const std::vector<std::shared_ptr<Expression>> &argumentExpressions,
+        std::shared_ptr<ValueType> valueType
+    );
+    std::shared_ptr<WrappedValue> wrappedValueForCast(
+        std::shared_ptr<WrappedValue> wrappedValue,
+        std::shared_ptr<ValueType> targetValueType,
+        bool shouldClamp
+    );
+    std::shared_ptr<WrappedValue> wrappedValueForValue(
+        llvm::Value *value,
+        llvm::Value *pointerValue,
+        llvm::Type *type,
+        std::shared_ptr<Expression> expression
+    );
     std::shared_ptr<WrappedValue> wrappedValueForTypeBuiltIn(llvm::Type *type, std::shared_ptr<ExpressionValue> expression);
 
     // Pattern
@@ -165,10 +184,10 @@ private:
     llvm::APInt clampedInteger(uint64_t value, llvm::IntegerType *type, bool isSigned);
     llvm::Value *toVector(llvm::Value *value);
 
-    // Error Handling    
+    // Error Handling
     void markFunctionError(const std::string &name, const std::string &message);
     void markModuleError(const std::string &message);
-    
+
     void markErrorAlreadyDefined(std::shared_ptr<Location> location, const std::string &name);
     void markErrorInvalidConstraints(std::shared_ptr<Location> location, const std::string &functionName, const std::string &constraints);
     void markErrorInvalidAssignment(std::shared_ptr<Location> location);
@@ -179,8 +198,17 @@ private:
     void markErrorInvalidImport(std::shared_ptr<Location> location, const std::string &moduleName);
     void markErrorInvalidLiteral(std::shared_ptr<Location> location, std::shared_ptr<ValueType> type);
     void markErrorInvalidMember(std::shared_ptr<Location> location, const std::string &blobName, const std::string &memberName);
-    void markErrorInvalidOperationBinary(std::shared_ptr<Location> location, ExpressionBinaryOperation operation, std::shared_ptr<ValueType> firstType, std::shared_ptr<ValueType> secondType);
-    void markErrorInvalidOperationUnary(std::shared_ptr<Location> location, ExpressionUnaryOperation operation, std::shared_ptr<ValueType> type);
+    void markErrorInvalidOperationBinary(
+        std::shared_ptr<Location> location,
+        ExpressionBinaryOperation operation,
+        std::shared_ptr<ValueType> firstType,
+        std::shared_ptr<ValueType> secondType
+    );
+    void markErrorInvalidOperationUnary(
+        std::shared_ptr<Location> location,
+        ExpressionUnaryOperation operation,
+        std::shared_ptr<ValueType> type
+    );
     void markErrorInvalidPatternMatch(std::shared_ptr<Location> location);
     void markErrorInvalidType(std::shared_ptr<Location> location);
     void markErrorUnexpected(std::shared_ptr<Location> location, const std::string &name);
