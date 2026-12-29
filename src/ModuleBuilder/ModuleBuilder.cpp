@@ -1305,7 +1305,8 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForExpression(shared_ptr<Exp
     if (leftSize > widenSize) {
         widenSize = leftSize;
         widenType = leftValue->getType();
-    } else if (rightSize > widenSize) {
+    } 
+    if (rightSize > widenSize) {
         widenSize = rightSize;
         widenType = rightValue->getType();
     }
