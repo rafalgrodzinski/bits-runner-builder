@@ -5,8 +5,7 @@ using namespace std;
 // MARK: - Public
 
 ValueTypeProto::ValueTypeProto(const string &name, shared_ptr<Location> location):
-ValueType(ValueTypeKind::PROTO, location),
-symbolName(make_shared<SymbolName>(name)) { }
+ValueType(ValueTypeKind::PROTO, location), symbolName(make_shared<SymbolName>(name)) { }
 
 shared_ptr<SymbolName> ValueTypeProto::getSymbolName() const {
     return symbolName;

@@ -61,21 +61,21 @@ private:
     // Expressions
     std::shared_ptr<Expression> nextExpression();
     std::shared_ptr<Expression> matchLogicalOrXor(); // or, xor
-    std::shared_ptr<Expression> matchLogicalAnd(); // and
-    std::shared_ptr<Expression> matchLogicalNot(); // not
+    std::shared_ptr<Expression> matchLogicalAnd();   // and
+    std::shared_ptr<Expression> matchLogicalNot();   // not
 
-    std::shared_ptr<Expression> matchEquality(); // =, !=
+    std::shared_ptr<Expression> matchEquality();   // =, !=
     std::shared_ptr<Expression> matchComparison(); // <, <=, >, >=
 
-    std::shared_ptr<Expression> matchBitwiseTest(); // &?
+    std::shared_ptr<Expression> matchBitwiseTest();  // &?
     std::shared_ptr<Expression> matchBitwiseOrXor(); // |, ^
-    std::shared_ptr<Expression> matchBitwiseAnd(); // &
+    std::shared_ptr<Expression> matchBitwiseAnd();   // &
     std::shared_ptr<Expression> matchBitwiseShift(); // <<, >>
-    std::shared_ptr<Expression> matchBitwiseNot(); // ~
+    std::shared_ptr<Expression> matchBitwiseNot();   // ~
 
-    std::shared_ptr<Expression> matchTerm(); // +, -
+    std::shared_ptr<Expression> matchTerm();   // +, -
     std::shared_ptr<Expression> matchFactor(); // *, /, %
-    std::shared_ptr<Expression> matchUnary(); // +, -
+    std::shared_ptr<Expression> matchUnary();  // +, -
 
     std::shared_ptr<Expression> matchExpressionChained(std::shared_ptr<ExpressionChained> expression); // .stuff
 
@@ -101,7 +101,10 @@ private:
     std::optional<std::pair<std::vector<ParseeResult>, int>> oneOfParseeResults(const std::vector<std::vector<Parsee>> &parsees);
     std::optional<std::pair<std::vector<ParseeResult>, int>> tokenParseeResults(TokenKind tokenKind, int tag);
     std::optional<std::pair<std::vector<ParseeResult>, int>> valueTypeParseeResults(int index, int tag);
-    std::optional<std::pair<std::vector<ParseeResult>, int>> statementKindsParseeResults(const std::vector<StatementKind> &statementKinds, int tag);
+    std::optional<std::pair<std::vector<ParseeResult>, int>> statementKindsParseeResults(
+        const std::vector<StatementKind> &statementKinds,
+        int tag
+    );
     std::optional<std::pair<std::vector<ParseeResult>, int>> expressionParseeResults(bool isNumeric, int tag);
     std::optional<std::pair<std::vector<ParseeResult>, int>> statementBlockParseeResults(bool isMultiline, int tag);
     std::optional<std::pair<std::vector<ParseeResult>, int>> expressionBlockSingleLineParseeResults(int tag);

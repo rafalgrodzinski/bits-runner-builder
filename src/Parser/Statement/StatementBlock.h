@@ -5,7 +5,7 @@
 
 class StatementExpression;
 
-class StatementBlock: public Statement {
+class StatementBlock : public Statement {
 public:
     StatementBlock(const std::vector<std::shared_ptr<Statement>> &statements, std::shared_ptr<Location> location);
 

@@ -8,18 +8,22 @@
     Decreasing
 ;
 
-ARRAY_INIT_CAPACITY u32 <- 8
+Array::INITIAL_CAPACITY u32 <- 8
 
 @ Array<T> blob
     p_values ptr<data<boxed<T>>>
     capacity u32
-    @ count u32
+    count u32
+
+    @ getCount fun -> u32
+        ret it.count
+    ;
 
     @ push fun: value boxed<T>
         // Do we nedd to allocate more space?
         if it.capacity <= it.count
             // Figure out new capacity
-            it.capacity <- if it.capacity = 0: ARRAY_INIT_CAPACITY else: it.capacity * 2
+            it.capacity <- if it.capacity = 0: Array::INITIAL_CAPACITY else: it.capacity * 2
             // Move existing data to new storage and get rid of the old one
             p_newValues ptr<data<boxed<T>>> <- @BSys::memAlloc(boxed<T>.size * it.capacity).ptr<data<boxed<T>>>
             rep i u32 <- 0, i < it.count, i <- i + 1: p_newValues.val[i] <- it.p_values.val[i]
@@ -28,6 +32,12 @@ ARRAY_INIT_CAPACITY u32 <- 8
         ;
         it.p_values.val[it.count] <- value
         it.count <- it.count + 1
+    ;
+
+    @ append fun: values blob<Array, boxed<T>>
+        rep i u32, i < values.count, i <- i + 1
+            it.push(values.at(i))
+        ;
     ;
 
     @ pop fun -> boxed<T>

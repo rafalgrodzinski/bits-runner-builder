@@ -10,7 +10,8 @@ ValueTypeBlob::ValueTypeBlob(
     const string &name,
     const vector<shared_ptr<ValueType>> &namedValueTypes,
     bool isPacked,
-    shared_ptr<Location> location):
+    shared_ptr<Location> location
+):
 ValueType(ValueTypeKind::BLOB, location),
 symbolName(make_shared<SymbolName>(name)),
 namedValueTypes(namedValueTypes),

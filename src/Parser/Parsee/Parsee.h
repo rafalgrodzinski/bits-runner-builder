@@ -44,11 +44,16 @@ public:
     static Parsee ifElseParsee(std::optional<bool> isMultiLine, ParseeLevel level, bool shouldReturn, int tag = -1);
     static Parsee oneOfParsee(const std::vector<std::vector<Parsee>> &parsees, ParseeLevel level, bool shouldReturn);
     static Parsee repeatedGroupParsee(const std::vector<Parsee> &repeatedParsees, ParseeLevel level, bool shouldReturn);
-    static Parsee statementKindsParsee(const std::vector<StatementKind> &statementKinds, ParseeLevel level, bool shouldReturn, int tag = -1);
+    static Parsee statementKindsParsee(
+        const std::vector<StatementKind> &statementKinds,
+        ParseeLevel level,
+        bool shouldReturn,
+        int tag = -1
+    );
     static Parsee statementBlockMultiLineParsee(ParseeLevel level, bool shouldReturn, int tag = -1);
     static Parsee statementBlockSingleLineParsee(ParseeLevel level, bool shouldReturn, int tag = -1);
     static Parsee tokenParsee(TokenKind tokenKind, ParseeLevel level, bool shouldReturn, int tag = -1);
-    static Parsee valueTypeParsee(ParseeLevel level, bool shouldReturn, int tag = -1); 
+    static Parsee valueTypeParsee(ParseeLevel level, bool shouldReturn, int tag = -1);
     static Parsee patternParsee(ParseeLevel level, bool shouldReturn, int tag = -1);
 
     ParseeKind getKind() const;

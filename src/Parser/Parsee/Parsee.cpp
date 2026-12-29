@@ -108,7 +108,7 @@ Parsee Parsee::statementBlockSingleLineParsee(ParseeLevel level, bool shouldRetu
 }
 
 Parsee Parsee::tokenParsee(TokenKind tokenKind, ParseeLevel level, bool shouldReturn, int tag) {
-    Parsee  parsee;
+    Parsee parsee;
     parsee.kind = ParseeKind::TOKEN;
     parsee.tag = tag;
     parsee.tokenKind = tokenKind;

@@ -1,7 +1,7 @@
 #include "AnalyzerScope.h"
 
-#include "Parser/ValueType/ValueType.h"
 #include "Parser/SymbolName.h"
+#include "Parser/ValueType/ValueType.h"
 
 using namespace std;
 
@@ -26,7 +26,7 @@ void AnalyzerScope::popLevel() {
     scopeLevels.pop_back();
 }
 
-bool AnalyzerScope::level(function<bool ()> levelBlock) {
+bool AnalyzerScope::level(function<bool()> levelBlock) {
     pushLevel();
     bool isSuccess = levelBlock();
     popLevel();

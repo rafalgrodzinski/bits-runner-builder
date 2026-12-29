@@ -8,6 +8,7 @@
 #include <vector>
 
 class AnalyzerScope;
+class Location;
 class SymbolName;
 class ValueType;
 
@@ -24,7 +25,7 @@ public:
 
     AnalyzerScopeVariable(AnalyzerScope *parent);
 
-    std::shared_ptr<ValueType> getValueType(const std::string &identifier) const;
+    std::shared_ptr<ValueType> getValueType(const std::string &identifier, std::shared_ptr<Location> location) const;
     AnalyzerScopeRegisterResult registerValueType(const std::string &identifier, std::shared_ptr<ValueType> valueType, bool isDefinition);
     AnalyzerScopeRegisterResult registerAnonymousValueType(std::shared_ptr<ValueType> valueType);
 

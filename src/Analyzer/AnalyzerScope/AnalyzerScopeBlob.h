@@ -40,14 +40,20 @@ public:
     AnalyzerScopeRegisterResult registerDeclaration(std::shared_ptr<SymbolName> symbolName);
     AnalyzerScopeState getState(std::shared_ptr<SymbolName> symbolName);
 
-    AnalyzerScopeRegisterResult registerNamedValueTypeKeys(std::shared_ptr<SymbolName> symbolName, const std::vector<std::string> &namedValueTypeKeys);
+    AnalyzerScopeRegisterResult registerNamedValueTypeKeys(
+        std::shared_ptr<SymbolName> symbolName,
+        const std::vector<std::string> &namedValueTypeKeys
+    );
     std::optional<std::vector<std::string>> getNamedValueTypeKeys(std::shared_ptr<SymbolName> symbolName) const;
 
     AnalyzerScopeRegisterResult registerFields(std::shared_ptr<SymbolName> symbolName, std::vector<Field> &fields);
     std::optional<std::vector<Field>> getFields(std::shared_ptr<SymbolName> symbolName) const;
     std::optional<std::vector<std::shared_ptr<ValueType>>> getVariableFieldValueTypes(std::shared_ptr<SymbolName> symbolName) const;
 
-    AnalyzerScopeRegisterResult registerConformingProtoSymbolNames(std::shared_ptr<SymbolName> symbolName, std::vector<std::shared_ptr<SymbolName>> conformingProtoSymbolNames);
+    AnalyzerScopeRegisterResult registerConformingProtoSymbolNames(
+        std::shared_ptr<SymbolName> symbolName,
+        std::vector<std::shared_ptr<SymbolName>> conformingProtoSymbolNames
+    );
     std::optional<std::vector<std::shared_ptr<SymbolName>>> getConformingProtoSymbolNames(std::shared_ptr<SymbolName> symbolName);
 
 private:

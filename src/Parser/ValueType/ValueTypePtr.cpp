@@ -4,14 +4,8 @@ using namespace std;
 
 // MARK: - Public
 
-ValueTypePtr::ValueTypePtr(
-    shared_ptr<ValueType> pointeeValueType,
-    bool isVolatile,
-    shared_ptr<Location> location
-):
-ValueType(ValueTypeKind::PTR, location),
-pointeeValueType(pointeeValueType),
-isVolatile(isVolatile) { }
+ValueTypePtr::ValueTypePtr(shared_ptr<ValueType> pointeeValueType, bool isVolatile, shared_ptr<Location> location):
+ValueType(ValueTypeKind::PTR, location), pointeeValueType(pointeeValueType), isVolatile(isVolatile) { }
 
 shared_ptr<ValueType> ValueTypePtr::getPointeeValueType() const {
     return pointeeValueType;
@@ -19,6 +13,14 @@ shared_ptr<ValueType> ValueTypePtr::getPointeeValueType() const {
 
 bool ValueTypePtr::getIsVolatile() const {
     return isVolatile;
+}
+
+void ValueTypePtr::setLocation(std::shared_ptr<Location> location) {
+    if (this->location == nullptr)
+        this->location = location;
+
+    if (this->pointeeValueType != nullptr)
+        this->pointeeValueType->setLocation(location);
 }
 
 void ValueTypePtr::setModuleName(const string &moduleName) {

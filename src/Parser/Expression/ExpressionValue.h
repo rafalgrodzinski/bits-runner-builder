@@ -20,11 +20,15 @@ enum class ExpressionValueKind {
     SIMPLE
 };
 
-class ExpressionValue: public Expression {
-friend class Analyzer;
+class ExpressionValue : public Expression {
+    friend class Analyzer;
 
 public:
-    static std::shared_ptr<ExpressionValue> data(const std::string &identifier, std::shared_ptr<Expression> indexExpression, std::shared_ptr<Location> location);
+    static std::shared_ptr<ExpressionValue> data(
+        const std::string &identifier,
+        std::shared_ptr<Expression> indexExpression,
+        std::shared_ptr<Location> location
+    );
     static std::shared_ptr<ExpressionValue> enumeration(const std::string &name, std::shared_ptr<Location> location);
     static std::shared_ptr<ExpressionValue> simple(const std::string &identifer, std::shared_ptr<Location> location);
 

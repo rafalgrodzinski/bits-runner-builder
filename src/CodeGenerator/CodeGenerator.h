@@ -46,7 +46,6 @@ public:
         STACK_SIZES
     };
 
-
     enum class OutputKind {
         ASSEMBLY,
         OBJECT,

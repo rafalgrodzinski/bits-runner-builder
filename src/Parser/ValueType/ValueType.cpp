@@ -100,7 +100,7 @@ bool ValueType::isNumeric() const {
         case ValueTypeKind::U16:
         case ValueTypeKind::U32:
         case ValueTypeKind::U64:
-    
+
         case ValueTypeKind::SINT:
         case ValueTypeKind::S8:
         case ValueTypeKind::S16:

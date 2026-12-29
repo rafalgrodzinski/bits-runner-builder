@@ -11,9 +11,7 @@ StatementProtoDeclaration::StatementProtoDeclaration(
     shared_ptr<SymbolName> symbolName,
     shared_ptr<Location> location
 ):
-Statement(StatementKind::PROTO_DECLARATION, location),
-isVisibleOutside(isVisibleOutside),
-symbolName(symbolName) { }
+Statement(StatementKind::PROTO_DECLARATION, location), isVisibleOutside(isVisibleOutside), symbolName(symbolName) { }
 
 bool StatementProtoDeclaration::getIsVisibleOutside() const {
     return isVisibleOutside;

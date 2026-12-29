@@ -8,7 +8,7 @@
 class ValueType;
 class ValueTypeFun;
 
-class StatementMetaExternFunction: public Statement {
+class StatementMetaExternFunction : public Statement {
 public:
     StatementMetaExternFunction(
         const std::string &name,

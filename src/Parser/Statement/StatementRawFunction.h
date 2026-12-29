@@ -8,7 +8,7 @@
 class ValueType;
 class ValueTypeFun;
 
-class StatementRawFunction: public Statement {
+class StatementRawFunction : public Statement {
 public:
     StatementRawFunction(
         bool isVisibleOutside,

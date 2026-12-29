@@ -48,7 +48,7 @@ enum class ValueTypeKind {
     PTR
 };
 
-class ValueType: public std::enable_shared_from_this<ValueType> {
+class ValueType : public std::enable_shared_from_this<ValueType> {
 public:
     ValueType(ValueTypeKind kind, std::shared_ptr<Location> location);
     virtual ~ValueType() = default;
@@ -89,13 +89,18 @@ public:
     std::shared_ptr<ValueTypePtr> toPtr();
     std::shared_ptr<ValueTypeSimple> toSimple();
 
+    virtual void setLocation(std::shared_ptr<Location> location) {
+        this->location = location;
+    };
     virtual void setModuleName(const std::string &moduleName) { }
     virtual bool isEqual(std::shared_ptr<ValueType> other) const = 0;
     virtual std::shared_ptr<ValueType> clone() const = 0;
 
+protected:
+    std::shared_ptr<Location> location;
+
 private:
     ValueTypeKind kind;
-    std::shared_ptr<Location> location;
 };
 
 #endif

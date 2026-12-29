@@ -38,7 +38,7 @@ string StatementFunctionDeclaration::getName() const {
 }
 
 string StatementFunctionDeclaration::getGlobalName() const {
-    return format("{}.{}", moduleName, name); 
+    return format("{}.{}", moduleName, name);
 }
 
 string StatementFunctionDeclaration::getModuleName() const {
@@ -56,7 +56,7 @@ void StatementFunctionDeclaration::setModuleName(const string &moduleName) {
         argumentPair.second->setModuleName(moduleName);
 
     // return
-    
+
     returnValueType->setModuleName(moduleName);
 }
 

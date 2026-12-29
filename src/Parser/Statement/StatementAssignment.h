@@ -6,8 +6,8 @@
 class Expression;
 class ExpressionChained;
 
-class StatementAssignment: public Statement {
-friend class Analyzer;
+class StatementAssignment : public Statement {
+    friend class Analyzer;
 
 public:
     StatementAssignment(

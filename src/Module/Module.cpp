@@ -4,9 +4,8 @@ using namespace std;
 
 // MARK: - Public
 
-Module:: Module(const string &name, const vector<shared_ptr<Statement>> &statements):
-name(name),
-statements(statements) { }
+Module::Module(const string &name, const vector<shared_ptr<Statement>> &statements):
+name(name), statements(statements) { }
 
 string Module::getName() const {
     return name;

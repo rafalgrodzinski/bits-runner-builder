@@ -25,7 +25,10 @@ public:
     void registerDeclaration(std::shared_ptr<SymbolName> symbolName);
     AnalyzerScopeState getState(std::shared_ptr<SymbolName> symbolName);
 
-    void registerFields(std::shared_ptr<SymbolName> symbolName, const std::vector<std::pair<std::string, std::shared_ptr<ValueType>>> &fields);
+    void registerFields(
+        std::shared_ptr<SymbolName> symbolName,
+        const std::vector<std::pair<std::string, std::shared_ptr<ValueType>>> &fields
+    );
     std::optional<std::vector<std::pair<std::string, std::shared_ptr<ValueType>>>> getFields(std::shared_ptr<SymbolName> symbolName) const;
 
 private:

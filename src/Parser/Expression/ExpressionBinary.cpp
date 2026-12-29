@@ -10,7 +10,11 @@ using namespace std;
 ExpressionBinary::ExpressionBinary(shared_ptr<Location> location):
 Expression(ExpressionKind::BINARY, nullptr, location) { }
 
-shared_ptr<ExpressionBinary> ExpressionBinary::expression(const vector<shared_ptr<Token>> &tokens, shared_ptr<Expression> left, shared_ptr<Expression> right) {
+shared_ptr<ExpressionBinary> ExpressionBinary::expression(
+    const vector<shared_ptr<Token>> &tokens,
+    shared_ptr<Expression> left,
+    shared_ptr<Expression> right
+) {
     ExpressionBinaryOperation operation;
 
     if (doTokensMatchTokenKinds(tokens, {TokenKind::OR})) {
@@ -60,7 +64,12 @@ shared_ptr<ExpressionBinary> ExpressionBinary::expression(const vector<shared_pt
     return ExpressionBinary::expression(operation, left, right, tokens.front()->getLocation());
 }
 
-shared_ptr<ExpressionBinary> ExpressionBinary::expression(ExpressionBinaryOperation operation, shared_ptr<Expression> left, shared_ptr<Expression> right, shared_ptr<Location> location) {
+shared_ptr<ExpressionBinary> ExpressionBinary::expression(
+    ExpressionBinaryOperation operation,
+    shared_ptr<Expression> left,
+    shared_ptr<Expression> right,
+    shared_ptr<Location> location
+) {
     if (left == nullptr || right == nullptr)
         return nullptr;
 
@@ -140,14 +149,13 @@ bool ExpressionBinary::isLogical() const {
     return false;
 }
 
-
 bool ExpressionBinary::doTokensMatchTokenKinds(const vector<shared_ptr<Token>> &tokens, const vector<TokenKind> &tokenKinds) {
     // check if not empty and if sizes match
     if (tokens.empty() || tokens.size() != tokenKinds.size())
         return false;
 
     // then check each kind
-    for (int i=0; i<tokens.size(); i++) {
+    for (int i = 0; i < tokens.size(); i++) {
         if (tokens.at(i)->getKind() != tokenKinds.at(i))
             return false;
     }

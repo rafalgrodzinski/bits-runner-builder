@@ -7,6 +7,6 @@ Available for:
 - Linux (x86_64)
 - Windows (x86_64)
 
-Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/pull/242):
-- Updated workflow so that macOS x86_64 uses macports instead of brew
-- `data` types can now be compared
+Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/pull/243):
+- Fixed lines reporting
+- Added linter script `.lint.sh`

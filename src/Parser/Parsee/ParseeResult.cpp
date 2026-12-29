@@ -1,8 +1,8 @@
 #include "ParseeResult.h"
 
 #include "Lexer/Token.h"
-#include "Parser/ValueType/ValueType.h"
 #include "Parser/Pattern.h"
+#include "Parser/ValueType/ValueType.h"
 
 using namespace std;
 
@@ -23,7 +23,7 @@ ParseeResult ParseeResult::valueTypeResult(shared_ptr<ValueType> valueType, int 
     parseeResult.tag = tag;
     parseeResult.valueType = valueType;
     parseeResult.tokensCount = tokensCount;
-    return parseeResult;    
+    return parseeResult;
 }
 
 ParseeResult ParseeResult::statementResult(shared_ptr<Statement> statement, int tokensCount, int tag) {

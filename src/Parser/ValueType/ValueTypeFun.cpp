@@ -11,9 +11,7 @@ ValueTypeFun::ValueTypeFun(
     shared_ptr<ValueType> returnValueType,
     shared_ptr<Location> location
 ):
-ValueType(ValueTypeKind::FUN, location),
-argumentValueTypes(argumentValueTypes),
-returnValueType(returnValueType) { }
+ValueType(ValueTypeKind::FUN, location), argumentValueTypes(argumentValueTypes), returnValueType(returnValueType) { }
 
 vector<shared_ptr<ValueType>> ValueTypeFun::getArgumentValueTypes() const {
     return argumentValueTypes;
@@ -41,7 +39,7 @@ bool ValueTypeFun::isEqual(shared_ptr<ValueType> other) const {
         return false;
 
     // Do argument types match?
-    for (int i=0; i<argumentValueTypes.size(); i++) {
+    for (int i = 0; i < argumentValueTypes.size(); i++) {
         if (!argumentValueTypes.at(i)->isEqual(otherValueTypeFun->getArgumentValueTypes().at(i)))
             return false;
     }

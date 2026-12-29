@@ -144,7 +144,7 @@ private:
     static std::string toString(std::shared_ptr<ValueTypeProto> valueTypeProto);
     static std::string toString(std::shared_ptr<ValueTypePtr> valueTypePtr);
     static std::string toString(std::shared_ptr<ValueTypeSimple> valueTypeSimple);
- 
+
     // general support
     static std::string toString(EnumField field, std::vector<IndentKind> indents);
     static std::string formattedLine(const std::string &line, const std::vector<IndentKind> &indents);

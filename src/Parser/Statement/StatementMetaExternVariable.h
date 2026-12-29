@@ -7,7 +7,7 @@
 
 class ValueType;
 
-class StatementMetaExternVariable: public Statement {
+class StatementMetaExternVariable : public Statement {
 public:
     StatementMetaExternVariable(const std::string &identifier, std::shared_ptr<ValueType> valueType, std::shared_ptr<Location> location);
 

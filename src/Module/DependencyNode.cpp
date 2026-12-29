@@ -8,7 +8,10 @@ using namespace std;
 
 // MARK: - Public
 
-shared_ptr<DependencyNode> DependencyNode::dependencyNode(shared_ptr<ValueType> valueType, vector<shared_ptr<DependencyNode>> childDependencyNodes) {
+shared_ptr<DependencyNode> DependencyNode::dependencyNode(
+    shared_ptr<ValueType> valueType,
+    vector<shared_ptr<DependencyNode>> childDependencyNodes
+) {
     if (valueType == nullptr)
         return make_shared<DependencyNode>(nullptr, childDependencyNodes);
 
@@ -43,9 +46,7 @@ void DependencyNode::resetCache() {
 }
 
 DependencyNode::DependencyNode(shared_ptr<ValueType> valueType, vector<shared_ptr<DependencyNode>> childDependencyNodes):
-valueType(valueType),
-childDependencyNodes(childDependencyNodes),
-visitStatus(DependencyNodeVisitStatus::NOT_VISITED) { }
+valueType(valueType), childDependencyNodes(childDependencyNodes), visitStatus(DependencyNodeVisitStatus::NOT_VISITED) { }
 
 void DependencyNode::appendChildDependencyNodes(vector<shared_ptr<DependencyNode>> childDependencyNodes) {
     for (shared_ptr<DependencyNode> newChildDependencyNode : childDependencyNodes) {
@@ -54,13 +55,17 @@ void DependencyNode::appendChildDependencyNodes(vector<shared_ptr<DependencyNode
         for (shared_ptr<DependencyNode> childDependencyNode : this->childDependencyNodes) {
             // For blob
             if (newChildDependencyNode->getValueType()->isBlob() && childDependencyNode->getValueType()->isBlob()) {
-                if (newChildDependencyNode->getValueType()->toBlob()->getSymbolName()->isEqual(childDependencyNode->getValueType()->toBlob()->getSymbolName())) {
+                if (newChildDependencyNode->getValueType()->toBlob()->getSymbolName()->isEqual(
+                        childDependencyNode->getValueType()->toBlob()->getSymbolName()
+                    )) {
                     shouldAppend = false;
                     break;
                 }
-            // For proto
+                // For proto
             } else if (newChildDependencyNode->getValueType()->isProto() && childDependencyNode->getValueType()->isProto()) {
-                if (newChildDependencyNode->getValueType()->toProto()->getSymbolName()->isEqual(childDependencyNode->getValueType()->toProto()->getSymbolName())) {
+                if (newChildDependencyNode->getValueType()->toProto()->getSymbolName()->isEqual(
+                        childDependencyNode->getValueType()->toProto()->getSymbolName()
+                    )) {
                     shouldAppend = false;
                     break;
                 }

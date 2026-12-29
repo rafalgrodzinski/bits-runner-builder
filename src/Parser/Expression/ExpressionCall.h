@@ -5,11 +5,15 @@
 
 #include "Expression.h"
 
-class ExpressionCall: public Expression {
-friend class Analyzer;
+class ExpressionCall : public Expression {
+    friend class Analyzer;
 
 public:
-    ExpressionCall(const std::string &name, const std::vector<std::shared_ptr<Expression>> &argumentExpressions, std::shared_ptr<Location> location);
+    ExpressionCall(
+        const std::string &name,
+        const std::vector<std::shared_ptr<Expression>> &argumentExpressions,
+        std::shared_ptr<Location> location
+    );
 
     std::string getName() const;
     std::string getGlobalName() const;

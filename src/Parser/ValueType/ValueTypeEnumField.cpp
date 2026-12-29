@@ -34,11 +34,7 @@ shared_ptr<ValueType> ValueTypeEnumField::getPayloadValueType() const {
 }
 
 std::shared_ptr<ValueTypeEnum> ValueTypeEnumField::getEnumValueType() const {
-    return make_shared<ValueTypeEnum>(
-        enumSymbolName->getGlobalName(),
-        namedValueTypes,
-        getLocation()
-    );
+    return make_shared<ValueTypeEnum>(enumSymbolName->getGlobalName(), namedValueTypes, getLocation());
 }
 
 void ValueTypeEnumField::setModuleName(const string &moduleName) {

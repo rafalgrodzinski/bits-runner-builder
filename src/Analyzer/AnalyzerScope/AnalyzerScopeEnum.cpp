@@ -22,7 +22,10 @@ optional<vector<string>> AnalyzerScopeEnum::getNamedValueTypeKeys(shared_ptr<Sym
     return {};
 }
 
-AnalyzerScopeRegisterResult AnalyzerScopeEnum::registerNamedValueTypeKeys(shared_ptr<SymbolName> symbolName, const vector<string> &namedValueTypeKeys) {
+AnalyzerScopeRegisterResult AnalyzerScopeEnum::registerNamedValueTypeKeys(
+    shared_ptr<SymbolName> symbolName,
+    const vector<string> &namedValueTypeKeys
+) {
     optional<vector<string>> &oDeclaredNamedValueTypeKeys = parent->scopeLevels.back().scopeLevelEnum.namedValueTypeKeysMap[*symbolName];
 
     // If it's already declared, check
@@ -43,7 +46,7 @@ AnalyzerScopeRegisterResult AnalyzerScopeEnum::registerNamedValueTypeKeys(shared
         (*oDeclaredNamedValueTypeKeys).push_back(namedValueTypeKey);
     }
 
-    return AnalyzerScopeRegisterResult::SUCCES;
+    return AnalyzerScopeRegisterResult::SUCCESS;
 }
 
 shared_ptr<ValueType> AnalyzerScopeEnum::getPayloadValueType(shared_ptr<SymbolName> symbolName) {
@@ -58,11 +61,14 @@ shared_ptr<ValueType> AnalyzerScopeEnum::getPayloadValueType(shared_ptr<SymbolNa
     return nullptr;
 }
 
-AnalyzerScopeRegisterResult AnalyzerScopeEnum::registerPayloadValueType(shared_ptr<SymbolName> symbolName, shared_ptr<ValueType> payloadValueType) {
+AnalyzerScopeRegisterResult AnalyzerScopeEnum::registerPayloadValueType(
+    shared_ptr<SymbolName> symbolName,
+    shared_ptr<ValueType> payloadValueType
+) {
     auto it = parent->scopeLevels.back().scopeLevelEnum.payloadValueTypesMap.find(*symbolName);
     if (it != parent->scopeLevels.back().scopeLevelEnum.payloadValueTypesMap.end())
         return AnalyzerScopeRegisterResult::FAILURE_ALREAD_DEFINED;
 
     parent->scopeLevels.back().scopeLevelEnum.payloadValueTypesMap[*symbolName] = payloadValueType;
-    return AnalyzerScopeRegisterResult::SUCCES;
+    return AnalyzerScopeRegisterResult::SUCCESS;
 }

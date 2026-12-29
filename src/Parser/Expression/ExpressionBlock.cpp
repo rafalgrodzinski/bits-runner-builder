@@ -1,8 +1,8 @@
 #include "ExpressionBlock.h"
 
 #include "Parser/Expression/ExpressionLiteral.h"
-#include "Parser/Statement/StatementExpression.h"
 #include "Parser/Statement/StatementBlock.h"
+#include "Parser/Statement/StatementExpression.h"
 
 #include "Lexer/Location.h"
 

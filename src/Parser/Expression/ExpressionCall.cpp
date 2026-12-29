@@ -4,7 +4,11 @@ using namespace std;
 
 // MARK: - Public
 
-ExpressionCall::ExpressionCall(const string &name, const vector<shared_ptr<Expression>> &argumentExpressions, shared_ptr<Location> location):
+ExpressionCall::ExpressionCall(
+    const string &name,
+    const vector<shared_ptr<Expression>> &argumentExpressions,
+    shared_ptr<Location> location
+):
 Expression(ExpressionKind::CALL, nullptr, location), argumentExpressions(argumentExpressions) {
     size_t pos = name.find('.');
     if (pos != string::npos) {

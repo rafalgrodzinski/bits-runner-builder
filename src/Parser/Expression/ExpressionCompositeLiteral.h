@@ -3,11 +3,14 @@
 
 #include "Expression.h"
 
-class ExpressionCompositeLiteral: public Expression {
-friend class Analyzer;
+class ExpressionCompositeLiteral : public Expression {
+    friend class Analyzer;
 
 public:
-    static std::shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteralForExpressions(std::vector<std::shared_ptr<Expression>> expressions, std::shared_ptr<Location> location);
+    static std::shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteralForExpressions(
+        std::vector<std::shared_ptr<Expression>> expressions,
+        std::shared_ptr<Location> location
+    );
     static std::shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteralForTokenString(std::shared_ptr<Token> tokenString);
 
     ExpressionCompositeLiteral(std::shared_ptr<Location> location);

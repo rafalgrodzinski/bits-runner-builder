@@ -71,13 +71,5 @@ shared_ptr<Expression> StatementVariable::getExpression() const {
 }
 
 shared_ptr<StatementVariableDeclaration> StatementVariable::getDeclaration() const {
-    return make_shared<StatementVariableDeclaration>(
-        isVisibleOutside,
-        kind,
-        identifier,
-        moduleName,
-        isRoot,
-        valueType,
-        getLocation()
-    );
+    return make_shared<StatementVariableDeclaration>(isVisibleOutside, kind, identifier, moduleName, isRoot, valueType, getLocation());
 }

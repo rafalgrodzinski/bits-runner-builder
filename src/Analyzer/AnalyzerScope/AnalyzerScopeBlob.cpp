@@ -12,7 +12,7 @@ parent(parent) { }
 
 AnalyzerScopeRegisterResult AnalyzerScopeBlob::registerContextBlobName(const std::string &name) {
     parent->scopeLevels.back().scopeLevelBlob.contextBlobName = name;
-    return AnalyzerScopeRegisterResult::SUCCES;
+    return AnalyzerScopeRegisterResult::SUCCESS;
 }
 
 optional<string> AnalyzerScopeBlob::getContextBlobName() const {
@@ -28,10 +28,10 @@ optional<string> AnalyzerScopeBlob::getContextBlobName() const {
 
 AnalyzerScopeRegisterResult AnalyzerScopeBlob::registerDeclaration(shared_ptr<SymbolName> symbolName) {
     if (getState(symbolName) != AnalyzerScopeState::NOT_REGISTERED)
-        return AnalyzerScopeRegisterResult::SUCCES;
+        return AnalyzerScopeRegisterResult::SUCCESS;
 
     parent->scopeLevels.back().scopeLevelBlob.statesMap[*symbolName] = AnalyzerScopeState::DECLARED;
-    return AnalyzerScopeRegisterResult::SUCCES;
+    return AnalyzerScopeRegisterResult::SUCCESS;
 }
 
 AnalyzerScopeState AnalyzerScopeBlob::getState(shared_ptr<SymbolName> symbolName) {
@@ -46,13 +46,17 @@ AnalyzerScopeState AnalyzerScopeBlob::getState(shared_ptr<SymbolName> symbolName
     return AnalyzerScopeState::NOT_REGISTERED;
 }
 
-AnalyzerScopeRegisterResult AnalyzerScopeBlob::registerNamedValueTypeKeys(shared_ptr<SymbolName> symbolName, const vector<string> &namedValueTypeKeys) {
+AnalyzerScopeRegisterResult AnalyzerScopeBlob::registerNamedValueTypeKeys(
+    shared_ptr<SymbolName> symbolName,
+    const vector<string> &namedValueTypeKeys
+) {
     // check if named types are already defined
-    if (parent->scopeLevels.back().scopeLevelBlob.namedValueTypeKeysMap.find(*symbolName) != parent->scopeLevels.back().scopeLevelBlob.namedValueTypeKeysMap.end())
+    if (parent->scopeLevels.back().scopeLevelBlob.namedValueTypeKeysMap.find(*symbolName) !=
+        parent->scopeLevels.back().scopeLevelBlob.namedValueTypeKeysMap.end())
         return AnalyzerScopeRegisterResult::FAILURE_ALREAD_DEFINED;
 
     parent->scopeLevels.back().scopeLevelBlob.namedValueTypeKeysMap[*symbolName] = namedValueTypeKeys;
-    return AnalyzerScopeRegisterResult::SUCCES;
+    return AnalyzerScopeRegisterResult::SUCCESS;
 }
 
 optional<vector<string>> AnalyzerScopeBlob::getNamedValueTypeKeys(shared_ptr<SymbolName> symbolName) const {
@@ -72,7 +76,7 @@ AnalyzerScopeRegisterResult AnalyzerScopeBlob::registerFields(shared_ptr<SymbolN
         return AnalyzerScopeRegisterResult::FAILURE_ALREAD_DEFINED;
 
     parent->scopeLevels.back().scopeLevelBlob.fieldsMap[*symbolName] = fields;
-    return AnalyzerScopeRegisterResult::SUCCES;
+    return AnalyzerScopeRegisterResult::SUCCESS;
 }
 
 optional<vector<AnalyzerScopeBlob::Field>> AnalyzerScopeBlob::getFields(shared_ptr<SymbolName> symbolName) const {
@@ -97,7 +101,7 @@ optional<vector<AnalyzerScopeBlob::Field>> AnalyzerScopeBlob::getFields(shared_p
 optional<vector<shared_ptr<ValueType>>> AnalyzerScopeBlob::getVariableFieldValueTypes(std::shared_ptr<SymbolName> symbolName) const {
     optional<vector<Field>> fields = getFields(symbolName);
     if (!fields)
-        return { };
+        return {};
 
     vector<shared_ptr<ValueType>> valueTypes;
     for (const Field &field : *fields) {
@@ -108,12 +112,16 @@ optional<vector<shared_ptr<ValueType>>> AnalyzerScopeBlob::getVariableFieldValue
     return valueTypes;
 }
 
-AnalyzerScopeRegisterResult AnalyzerScopeBlob::registerConformingProtoSymbolNames(shared_ptr<SymbolName> symbolName, vector<shared_ptr<SymbolName>> conformingProtoSymbolNames) {
-    if (parent->scopeLevels.back().scopeLevelBlob.conformingProtoSymbolNamsMap.find(*symbolName) != parent->scopeLevels.back().scopeLevelBlob.conformingProtoSymbolNamsMap.end())
+AnalyzerScopeRegisterResult AnalyzerScopeBlob::registerConformingProtoSymbolNames(
+    shared_ptr<SymbolName> symbolName,
+    vector<shared_ptr<SymbolName>> conformingProtoSymbolNames
+) {
+    if (parent->scopeLevels.back().scopeLevelBlob.conformingProtoSymbolNamsMap.find(*symbolName) !=
+        parent->scopeLevels.back().scopeLevelBlob.conformingProtoSymbolNamsMap.end())
         return AnalyzerScopeRegisterResult::FAILURE_ALREAD_DEFINED;
 
     parent->scopeLevels.back().scopeLevelBlob.conformingProtoSymbolNamsMap[*symbolName] = conformingProtoSymbolNames;
-    return AnalyzerScopeRegisterResult::SUCCES;
+    return AnalyzerScopeRegisterResult::SUCCESS;
 }
 
 optional<vector<shared_ptr<SymbolName>>> AnalyzerScopeBlob::getConformingProtoSymbolNames(shared_ptr<SymbolName> symbolName) {

@@ -8,7 +8,10 @@ using namespace std;
 
 // MARK: - Public
 
-shared_ptr<ExpressionCompositeLiteral> ExpressionCompositeLiteral::expressionCompositeLiteralForExpressions(vector<shared_ptr<Expression>> expressions, shared_ptr<Location> location) {
+shared_ptr<ExpressionCompositeLiteral> ExpressionCompositeLiteral::expressionCompositeLiteralForExpressions(
+    vector<shared_ptr<Expression>> expressions,
+    shared_ptr<Location> location
+) {
     shared_ptr<ExpressionCompositeLiteral> expression = make_shared<ExpressionCompositeLiteral>(location);
     expression->expressions = expressions;
     return expression;
@@ -22,7 +25,7 @@ shared_ptr<ExpressionCompositeLiteral> ExpressionCompositeLiteral::expressionCom
 
     vector<shared_ptr<Expression>> expressions;
     string stringValue = tokenString->getLexme();
-    for (int i=1; i<stringValue.length()-1; i++) {
+    for (int i = 1; i < stringValue.length() - 1; i++) {
         string lexme = stringValue.substr(i, 1);
         if (stringValue[i] == '\\') {
             lexme = stringValue.substr(i, 2);
@@ -32,8 +35,8 @@ shared_ptr<ExpressionCompositeLiteral> ExpressionCompositeLiteral::expressionCom
             TokenKind::INTEGER_CHAR,
             lexme,
             make_shared<Location>(
-                tokenString->getLocation()->getFileName(), 
-                tokenString->getLocation()->getLine(), 
+                tokenString->getLocation()->getFileName(),
+                tokenString->getLocation()->getLine(),
                 tokenString->getLocation()->getColumn() + i
             )
         );
@@ -46,8 +49,8 @@ shared_ptr<ExpressionCompositeLiteral> ExpressionCompositeLiteral::expressionCom
     // add terminal 0 if missing
     if (expressions.empty() || dynamic_pointer_cast<ExpressionLiteral>(expressions.at(expressions.size() - 1))->getUIntValue() != 0) {
         shared_ptr<Location> location = make_shared<Location>(
-            tokenString->getLocation()->getFileName(), 
-            tokenString->getLocation()->getLine(), 
+            tokenString->getLocation()->getFileName(),
+            tokenString->getLocation()->getLine(),
             tokenString->getLocation()->getColumn() + tokenString->getLexme().length() - 1
         );
         shared_ptr<ExpressionLiteral> expression = ExpressionLiteral::expressionLiteralForUInt(0, location);
@@ -63,4 +66,4 @@ Expression(ExpressionKind::COMPOSITE_LITERAL, nullptr, location) { }
 
 vector<shared_ptr<Expression>> ExpressionCompositeLiteral::getExpressions() const {
     return expressions;
-} 
+}

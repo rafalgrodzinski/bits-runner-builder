@@ -44,10 +44,10 @@ bool SymbolName::isEqual(shared_ptr<SymbolName> other) const {
     return *this == *other;
 }
 
-bool SymbolName::operator == (const SymbolName &other) const {
+bool SymbolName::operator==(const SymbolName &other) const {
     return getGlobalName() == other.getGlobalName();
 }
 
-bool SymbolName::operator < (const SymbolName &other) const {
+bool SymbolName::operator<(const SymbolName &other) const {
     return getGlobalName() < other.getGlobalName();
 }

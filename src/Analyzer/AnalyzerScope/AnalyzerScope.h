@@ -25,18 +25,18 @@ enum class AnalyzerScopeState {
 };
 
 enum class AnalyzerScopeRegisterResult {
-    SUCCES,
+    SUCCESS,
     FAILURE_ALREADY_DECLARED,
     FAILURE_ALREAD_DEFINED
 };
 
 class AnalyzerScope {
-friend class AnalyzerScopeBlob;
-friend class AnalyzerScopeBoxed;
-friend class AnalyzerScopeEnum;
-friend class AnalyzerScopeFunction;
-friend class AnalyzerScopeProto;
-friend class AnalyzerScopeVariable;
+    friend class AnalyzerScopeBlob;
+    friend class AnalyzerScopeBoxed;
+    friend class AnalyzerScopeEnum;
+    friend class AnalyzerScopeFunction;
+    friend class AnalyzerScopeProto;
+    friend class AnalyzerScopeVariable;
 
 public:
     typedef struct {
@@ -52,7 +52,7 @@ public:
 
     void pushLevel();
     void popLevel();
-    bool level(std::function<bool ()> levelBlock);
+    bool level(std::function<bool()> levelBlock);
 
     std::shared_ptr<AnalyzerScopeBlob> blobScope;
     std::shared_ptr<AnalyzerScopeBoxed> boxedScope;

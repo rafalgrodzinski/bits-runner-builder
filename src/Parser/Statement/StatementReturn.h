@@ -5,8 +5,8 @@
 
 class Expression;
 
-class StatementReturn: public Statement {
-friend class Analyzer;
+class StatementReturn : public Statement {
+    friend class Analyzer;
 
 public:
     StatementReturn(std::shared_ptr<Expression> expression, std::shared_ptr<Location> location);

@@ -43,8 +43,8 @@
 #include "Parser/Statement/StatementVariableDeclaration.h"
 
 #include "Parser/ValueType/ValueType.h"
-#include "Parser/ValueType/ValueTypeBoxed.h"
 #include "Parser/ValueType/ValueTypeBlob.h"
+#include "Parser/ValueType/ValueTypeBoxed.h"
 #include "Parser/ValueType/ValueTypeComposite.h"
 #include "Parser/ValueType/ValueTypeData.h"
 #include "Parser/ValueType/ValueTypeEnum.h"
@@ -63,8 +63,7 @@ static vector<string> illegalBlobFieldNames = {"adr", "size", "bit"};
 // MARK: - Public
 
 Analyzer::Analyzer(const string &defaultModuleName, shared_ptr<Module> module):
-defaultModuleName(defaultModuleName),
-module(module) { }
+defaultModuleName(defaultModuleName), module(module) { }
 
 void Analyzer::checkModule() {
     scope = make_shared<AnalyzerScope>();
@@ -194,53 +193,55 @@ void Analyzer::checkStatement(shared_ptr<StatementAssignment> statementAssignmen
 
     shared_ptr<ValueType> sourceType = statementAssignment->getValueExpression()->getValueType();
     if (sourceType != nullptr && !sourceType->isEqual(targetType)) {
-        markErrorInvalidType(
-            statementAssignment->getValueExpression()->getLocation(),
-            sourceType,
-            targetType
-        );
+        markErrorInvalidType(statementAssignment->getValueExpression()->getLocation(), sourceType, targetType);
     }
 }
 
 void Analyzer::checkStatement(shared_ptr<StatementBlob> statementBlob) {
-    if (
-        !statementBlob->getIsVisibleOutside() &&
-        statementBlob->getSymbolName()->getModuleName() != this->module->getName()
-    ) { return; }
+    if (!statementBlob->getIsVisibleOutside() && statementBlob->getSymbolName()->getModuleName() != this->module->getName()) {
+        return;
+    }
 
     // first register named value types for the blob
     scope->blobScope->registerNamedValueTypeKeys(statementBlob->getSymbolName(), statementBlob->getNamedTypeKeys());
 
     // then check and verify blob field variables
     if (!scope->level([&]() -> bool {
-        for (shared_ptr<StatementVariableDeclaration> statementVariableDeclaration : statementBlob->getStatementVariableDeclarations()) {
-            // check for invalid field names
-            for (string &illegalName : illegalBlobFieldNames) {
-                if (statementVariableDeclaration->getIdentifier() == illegalName) {
-                    markErrorNameNotAllowed(statementVariableDeclaration->getLocation(), statementVariableDeclaration->getIdentifier());
-                    return false;
+            for (shared_ptr<StatementVariableDeclaration> statementVariableDeclaration :
+                 statementBlob->getStatementVariableDeclarations()) {
+                // check for invalid field names
+                for (string &illegalName : illegalBlobFieldNames) {
+                    if (statementVariableDeclaration->getIdentifier() == illegalName) {
+                        markErrorNameNotAllowed(statementVariableDeclaration->getLocation(), statementVariableDeclaration->getIdentifier());
+                        return false;
+                    }
                 }
+
+                // Skip checking blob variables from implicit dependencies that are not accessible
+                if (shared_ptr<ValueTypeBlob> valueTypeBlob =
+                        dynamic_pointer_cast<ValueTypeBlob>(statementVariableDeclaration->getValueType())) {
+                    if (!statementVariableDeclaration->getIsVisibleOutside() &&
+                        valueTypeBlob->getSymbolName()->getModuleName() != this->module->getName())
+                        continue;
+                }
+
+                // And skip proto in the same situation
+                if (shared_ptr<ValueTypeProto> valueTypeProto =
+                        dynamic_pointer_cast<ValueTypeProto>(statementVariableDeclaration->getValueType())) {
+                    if (!statementVariableDeclaration->getIsVisibleOutside() &&
+                        valueTypeProto->getSymbolName()->getModuleName() != this->module->getName())
+                        continue;
+                }
+
+                checkStatement(statementVariableDeclaration);
+                if (statementVariableDeclaration->getValueType() == nullptr)
+                    return false;
             }
 
-            // Skip checking blob variables from implicit dependencies that are not accessible
-            if (shared_ptr<ValueTypeBlob> valueTypeBlob = dynamic_pointer_cast<ValueTypeBlob>(statementVariableDeclaration->getValueType())) {
-                if (!statementVariableDeclaration->getIsVisibleOutside() && valueTypeBlob->getSymbolName()->getModuleName() != this->module->getName())
-                    continue;
-            }
-
-            // And skip proto in the same situation
-            if (shared_ptr<ValueTypeProto> valueTypeProto = dynamic_pointer_cast<ValueTypeProto>(statementVariableDeclaration->getValueType())) {
-                if (!statementVariableDeclaration->getIsVisibleOutside() && valueTypeProto->getSymbolName()->getModuleName() != this->module->getName())
-                    continue;
-            }
-
-            checkStatement(statementVariableDeclaration);
-            if (statementVariableDeclaration->getValueType() == nullptr)
-                return false;
-        }
-
-        return true;
-    })) { return; }
+            return true;
+        })) {
+        return;
+    }
 
     // verify proto compliance (but only if it's not an import statement)
     if (statementBlob->getSymbolName()->getModuleName() == module->getName()) {
@@ -272,8 +273,10 @@ void Analyzer::checkStatement(shared_ptr<StatementBlob> statementBlob) {
                         }
 
                         // types
-                        for (int i=1; i<argsCount; i++) {
-                            if (!protoField.second->toFun()->getArgumentValueTypes().at(i)->isEqual(statementFunction->getArguments().at(i).second)) {
+                        for (int i = 1; i < argsCount; i++) {
+                            if (!protoField.second->toFun()->getArgumentValueTypes().at(i)->isEqual(
+                                    statementFunction->getArguments().at(i).second
+                                )) {
                                 isImplemented = false;
                                 goto not_implemented;
                             }
@@ -294,19 +297,18 @@ void Analyzer::checkStatement(shared_ptr<StatementBlob> statementBlob) {
                         isImplemented = true;
                     }
                 } else {
-                    for (shared_ptr<StatementVariableDeclaration> statementVariableDeclaration : statementBlob->getStatementVariableDeclarations()) {
-                        if (
-                            protoField.first == statementVariableDeclaration->getIdentifier() &&
-                            protoField.second->isEqual(statementVariableDeclaration->getValueType()) && 
-                            statementVariableDeclaration->getIsVisibleOutside()
-                        ) {
+                    for (shared_ptr<StatementVariableDeclaration> statementVariableDeclaration :
+                         statementBlob->getStatementVariableDeclarations()) {
+                        if (protoField.first == statementVariableDeclaration->getIdentifier() &&
+                            protoField.second->isEqual(statementVariableDeclaration->getValueType()) &&
+                            statementVariableDeclaration->getIsVisibleOutside()) {
                             isImplemented = true;
                             break;
                         }
                     }
                 }
 
-                not_implemented:
+            not_implemented:
                 if (!isImplemented) {
                     markErrorNotImplemented(statementBlob->getLocation(), protoSymbolName->getGlobalName(), protoField.first);
                     return;
@@ -321,7 +323,11 @@ void Analyzer::checkStatement(shared_ptr<StatementBlob> statementBlob) {
     // extract variable fields
     for (shared_ptr<StatementVariableDeclaration> statementVariableDeclaration : statementBlob->getStatementVariableDeclarations()) {
 
-        fields.emplace_back(statementVariableDeclaration->getIsVisibleOutside(), statementVariableDeclaration->getIdentifier(), statementVariableDeclaration->getValueType());
+        fields.emplace_back(
+            statementVariableDeclaration->getIsVisibleOutside(),
+            statementVariableDeclaration->getIdentifier(),
+            statementVariableDeclaration->getValueType()
+        );
     }
 
     // then function fields
@@ -334,10 +340,10 @@ void Analyzer::checkStatement(shared_ptr<StatementBlob> statementBlob) {
 }
 
 void Analyzer::checkStatement(shared_ptr<StatementBlobDeclaration> statementBlobDeclaration) {
-    if (
-        !statementBlobDeclaration->getIsVisibleOutside() &&
-        statementBlobDeclaration->getSymbolName()->getModuleName() != this->module->getName()
-    ) { return; }
+    if (!statementBlobDeclaration->getIsVisibleOutside() &&
+        statementBlobDeclaration->getSymbolName()->getModuleName() != this->module->getName()) {
+        return;
+    }
     scope->blobScope->registerDeclaration(statementBlobDeclaration->getSymbolName());
 }
 
@@ -361,7 +367,7 @@ void Analyzer::checkStatement(shared_ptr<StatementEnum> statementEnum) {
             // if none present, initialize from zero
             if (currentTagExpression == nullptr) {
                 currentTagExpression = ExpressionLiteral::expressionLiteralForUInt(0, statementEnum->getLocation());
-            // otherwise just add 1 to the current value
+                // otherwise just add 1 to the current value
             } else {
                 currentTagExpression = ExpressionBinary::expression(
                     ExpressionBinaryOperation::ADD,
@@ -378,34 +384,25 @@ void Analyzer::checkStatement(shared_ptr<StatementEnum> statementEnum) {
         currentTagExpression->valueType = typeForExpression(currentTagExpression, nullptr, nullptr);
 
         // Register enum field type
-        AnalyzerScopeRegisterResult keysRegisterResult = scope->enumScope->registerNamedValueTypeKeys(field.symbolName, statementEnum->getNamedValueTypeKeys());
-        if (keysRegisterResult != AnalyzerScopeRegisterResult::SUCCES) {
-            markErrorInvalidRegistration(
-                field.payloadValueType->getLocation(),
-                field.symbolName->getGlobalName(),
-                keysRegisterResult
-            );
+        AnalyzerScopeRegisterResult keysRegisterResult =
+            scope->enumScope->registerNamedValueTypeKeys(field.symbolName, statementEnum->getNamedValueTypeKeys());
+        if (keysRegisterResult != AnalyzerScopeRegisterResult::SUCCESS) {
+            markErrorInvalidRegistration(field.payloadValueType->getLocation(), field.symbolName->getGlobalName(), keysRegisterResult);
             return;
         }
-        AnalyzerScopeRegisterResult payloadRegisterResult = scope->enumScope->registerPayloadValueType(field.symbolName, field.payloadValueType);
-        if (payloadRegisterResult != AnalyzerScopeRegisterResult::SUCCES) {
-            markErrorInvalidRegistration(
-                field.payloadValueType->getLocation(),
-                field.symbolName->getGlobalName(),
-                payloadRegisterResult
-            );
+        AnalyzerScopeRegisterResult payloadRegisterResult =
+            scope->enumScope->registerPayloadValueType(field.symbolName, field.payloadValueType);
+        if (payloadRegisterResult != AnalyzerScopeRegisterResult::SUCCESS) {
+            markErrorInvalidRegistration(field.payloadValueType->getLocation(), field.symbolName->getGlobalName(), payloadRegisterResult);
             return;
         }
     }
 
-   // register enum type
-   AnalyzerScopeRegisterResult registerResult = scope->enumScope->registerNamedValueTypeKeys(statementEnum->getSymbolName(), statementEnum->getNamedValueTypeKeys());
-    if (registerResult != AnalyzerScopeRegisterResult::SUCCES) {
-        markErrorInvalidRegistration(
-            statementEnum->getLocation(),
-            statementEnum->getSymbolName()->getGlobalName(),
-            registerResult
-        );
+    // register enum type
+    AnalyzerScopeRegisterResult registerResult =
+        scope->enumScope->registerNamedValueTypeKeys(statementEnum->getSymbolName(), statementEnum->getNamedValueTypeKeys());
+    if (registerResult != AnalyzerScopeRegisterResult::SUCCESS) {
+        markErrorInvalidRegistration(statementEnum->getLocation(), statementEnum->getSymbolName()->getGlobalName(), registerResult);
         return;
     }
 }
@@ -414,7 +411,8 @@ void Analyzer::checkStatement(std::shared_ptr<StatementExchange> statementExchan
     statementExchange->getLeftExpression()->valueType = typeForExpression(statementExchange->getLeftExpression(), nullptr, nullptr);
     statementExchange->getRightExpression()->valueType = typeForExpression(statementExchange->getRightExpression(), nullptr, nullptr);
 
-    if (statementExchange->getLeftExpression()->getValueType() == nullptr || statementExchange->getRightExpression()->getValueType() == nullptr)
+    if (statementExchange->getLeftExpression()->getValueType() == nullptr ||
+        statementExchange->getRightExpression()->getValueType() == nullptr)
         return;
 
     // Value types have to be the same
@@ -445,17 +443,10 @@ void Analyzer::checkStatement(shared_ptr<StatementFunction> statementFunction) {
         return;
 
     // register function definition
-    AnalyzerScopeRegisterResult registerResult = scope->functionScope->registerValueType(
-        statementFunction->getGlobalName(),
-        statementFunction->getValueType(),
-        true
-    );
-    if (registerResult != AnalyzerScopeRegisterResult::SUCCES) {
-        markErrorInvalidRegistration(
-            statementFunction->getLocation(),
-            statementFunction->getGlobalName(),
-            registerResult
-        );
+    AnalyzerScopeRegisterResult registerResult =
+        scope->functionScope->registerValueType(statementFunction->getGlobalName(), statementFunction->getValueType(), true);
+    if (registerResult != AnalyzerScopeRegisterResult::SUCCESS) {
+        markErrorInvalidRegistration(statementFunction->getLocation(), statementFunction->getGlobalName(), registerResult);
         return;
     }
 
@@ -463,7 +454,7 @@ void Analyzer::checkStatement(shared_ptr<StatementFunction> statementFunction) {
         // register arguments as variables
         for (auto &argument : statementFunction->getArguments()) {
             AnalyzerScopeRegisterResult registerResult = scope->variableScope->registerValueType(argument.first, argument.second, true);
-            if (registerResult != AnalyzerScopeRegisterResult::SUCCES) {
+            if (registerResult != AnalyzerScopeRegisterResult::SUCCESS) {
                 markErrorInvalidRegistration(argument.second->getLocation(), argument.first, registerResult);
                 return false;
             }
@@ -498,7 +489,7 @@ void Analyzer::checkStatement(shared_ptr<StatementFunctionDeclaration> statement
         statementFunctionDeclaration->getValueType(),
         false
     );
-    if (registerResult != AnalyzerScopeRegisterResult::SUCCES) {
+    if (registerResult != AnalyzerScopeRegisterResult::SUCCESS) {
         markErrorInvalidRegistration(
             statementFunctionDeclaration->getLocation(),
             statementFunctionDeclaration->getGlobalName(),
@@ -525,7 +516,7 @@ void Analyzer::checkStatement(shared_ptr<StatementMetaExternFunction> statementM
         statementMetaExternFunction->getValueType(),
         false
     );
-    if (registerResult != AnalyzerScopeRegisterResult::SUCCES) {
+    if (registerResult != AnalyzerScopeRegisterResult::SUCCESS) {
         markErrorInvalidRegistration(
             statementMetaExternFunction->getLocation(),
             statementMetaExternFunction->getGlobalName(),
@@ -536,10 +527,11 @@ void Analyzer::checkStatement(shared_ptr<StatementMetaExternFunction> statementM
 }
 
 void Analyzer::checkStatement(shared_ptr<StatementMetaExternVariable> statementMetaExternVariable) {
-   string identifier = statementMetaExternVariable->getGlobalIdentifier();
+    string identifier = statementMetaExternVariable->getGlobalIdentifier();
 
-    AnalyzerScopeRegisterResult registerResult = scope->variableScope->registerValueType(identifier, statementMetaExternVariable->getValueType(), false);
-    if (registerResult != AnalyzerScopeRegisterResult::SUCCES) {
+    AnalyzerScopeRegisterResult registerResult =
+        scope->variableScope->registerValueType(identifier, statementMetaExternVariable->getValueType(), false);
+    if (registerResult != AnalyzerScopeRegisterResult::SUCCESS) {
         markErrorInvalidRegistration(statementMetaExternVariable->getLocation(), identifier, registerResult);
         return;
     }
@@ -548,20 +540,22 @@ void Analyzer::checkStatement(shared_ptr<StatementMetaExternVariable> statementM
 void Analyzer::checkStatement(shared_ptr<StatementProto> statement) {
     // check and verify proto field variables
     if (!scope->level([&]() -> bool {
-        for (shared_ptr<StatementVariableDeclaration> statementVariableDeclaration : statement->getStatementVariableDeclarations()) {
-            // proto fields have to have an identifier
-            if (statementVariableDeclaration->getIdentifier().empty()) {
-                markErrorInvalidName(statementVariableDeclaration->getLocation(), statementVariableDeclaration->getIdentifier());
-                return false;
+            for (shared_ptr<StatementVariableDeclaration> statementVariableDeclaration : statement->getStatementVariableDeclarations()) {
+                // proto fields have to have an identifier
+                if (statementVariableDeclaration->getIdentifier().empty()) {
+                    markErrorInvalidName(statementVariableDeclaration->getLocation(), statementVariableDeclaration->getIdentifier());
+                    return false;
+                }
+
+                checkStatement(statementVariableDeclaration);
+                if (statementVariableDeclaration->getValueType() == nullptr)
+                    return false;
             }
 
-            checkStatement(statementVariableDeclaration);
-            if (statementVariableDeclaration->getValueType() == nullptr)
-                return false;
-        }
-
-        return true;
-    })) { return; }
+            return true;
+        })) {
+        return;
+    }
 
     /*
     // verify field function declarations
@@ -608,68 +602,65 @@ void Analyzer::checkStatement(shared_ptr<StatementRawFunction> statementRawFunct
         argumentTypes.push_back(argument.second);
 
     // register raw function definition
-    AnalyzerScopeRegisterResult registerResult = scope->functionScope->registerValueType(
-        statementRawFunction->getGlobalName(),
-        statementRawFunction->getValueType(),
-        true
-    );
-    if (registerResult != AnalyzerScopeRegisterResult::SUCCES) {
-        markErrorInvalidRegistration(
-            statementRawFunction->getLocation(),
-            statementRawFunction->getGlobalName(),
-            registerResult
-        );
+    AnalyzerScopeRegisterResult registerResult =
+        scope->functionScope->registerValueType(statementRawFunction->getGlobalName(), statementRawFunction->getValueType(), true);
+    if (registerResult != AnalyzerScopeRegisterResult::SUCCESS) {
+        markErrorInvalidRegistration(statementRawFunction->getLocation(), statementRawFunction->getGlobalName(), registerResult);
         return;
     }
 }
 
 void Analyzer::checkStatement(shared_ptr<StatementRepeat> statementRepeat, shared_ptr<ValueType> returnType) {
     if (!scope->level([&]() -> bool {
-        if (statementRepeat->getInitStatement() != nullptr)
-            checkStatement(statementRepeat->getInitStatement(), returnType);
+            if (statementRepeat->getInitStatement() != nullptr)
+                checkStatement(statementRepeat->getInitStatement(), returnType);
 
-        if (statementRepeat->getPostStatement() != nullptr)
-            checkStatement(statementRepeat->getPostStatement(), returnType);
+            if (statementRepeat->getPostStatement() != nullptr)
+                checkStatement(statementRepeat->getPostStatement(), returnType);
 
-        if (shared_ptr<Expression> preConditionExpression = statementRepeat->getPreConditionExpression()) {
-            preConditionExpression->valueType = typeForExpression(preConditionExpression, nullptr, nullptr);
-            if (preConditionExpression->getValueType() != nullptr && !preConditionExpression->getValueType()->isEqual(ValueTypeSimple::BOOL)) {
-                markErrorInvalidType(preConditionExpression->getLocation(), preConditionExpression->getValueType(), ValueTypeSimple::BOOL);
-                return false;
+            if (shared_ptr<Expression> preConditionExpression = statementRepeat->getPreConditionExpression()) {
+                preConditionExpression->valueType = typeForExpression(preConditionExpression, nullptr, nullptr);
+                if (preConditionExpression->getValueType() != nullptr &&
+                    !preConditionExpression->getValueType()->isEqual(ValueTypeSimple::BOOL)) {
+                    markErrorInvalidType(
+                        preConditionExpression->getLocation(),
+                        preConditionExpression->getValueType(),
+                        ValueTypeSimple::BOOL
+                    );
+                    return false;
+                }
             }
-        }
 
-        if (shared_ptr<Expression> postConditionExpression = statementRepeat->getPostConditionExpression()) {
-            postConditionExpression->valueType = typeForExpression(postConditionExpression, nullptr, nullptr);
-            if (postConditionExpression->getValueType() != nullptr && !postConditionExpression->getValueType()->isEqual(ValueTypeSimple::BOOL)) {
-                markErrorInvalidType(postConditionExpression->getLocation(), postConditionExpression->getValueType(), ValueTypeSimple::BOOL);
-                return false;
+            if (shared_ptr<Expression> postConditionExpression = statementRepeat->getPostConditionExpression()) {
+                postConditionExpression->valueType = typeForExpression(postConditionExpression, nullptr, nullptr);
+                if (postConditionExpression->getValueType() != nullptr &&
+                    !postConditionExpression->getValueType()->isEqual(ValueTypeSimple::BOOL)) {
+                    markErrorInvalidType(
+                        postConditionExpression->getLocation(),
+                        postConditionExpression->getValueType(),
+                        ValueTypeSimple::BOOL
+                    );
+                    return false;
+                }
             }
-        }
 
-        // body
-        checkStatement(statementRepeat->getBodyBlockStatement(), returnType);
+            // body
+            checkStatement(statementRepeat->getBodyBlockStatement(), returnType);
 
-        return true;
-    })) { return; }
+            return true;
+        })) {
+        return;
+    }
 }
 
 void Analyzer::checkStatement(shared_ptr<StatementReturn> statementReturn, shared_ptr<ValueType> returnType) {
-    statementReturn->expression = checkAndTryCasting(
-        statementReturn->getExpression(),
-        returnType,
-        returnType
-    );
+    statementReturn->expression = checkAndTryCasting(statementReturn->getExpression(), returnType, returnType);
     if (statementReturn->getExpression() == nullptr)
         return;
 
     shared_ptr<ValueType> expressionType = statementReturn->getExpression()->getValueType();
     if (expressionType == nullptr || !expressionType->isEqual(returnType)) {
-        markErrorInvalidType(
-            statementReturn->getExpression()->getLocation(),
-            expressionType,
-            returnType
-        );
+        markErrorInvalidType(statementReturn->getExpression()->getLocation(), expressionType, returnType);
     }
 }
 
@@ -688,16 +679,13 @@ void Analyzer::checkStatement(shared_ptr<StatementVariable> statementVariable) {
     // check initial value expression
     if (statementVariable->getExpression() != nullptr) {
         // cast expression into target
-        statementVariable->expression = checkAndTryCasting(
-            statementVariable->getExpression(),
-            statementVariable->getValueType(),
-            nullptr
-        );
+        statementVariable->expression = checkAndTryCasting(statementVariable->getExpression(), statementVariable->getValueType(), nullptr);
         if (statementVariable->getExpression() == nullptr)
             return;
 
         // if target has no count expression defined, use the one from source
-        if (statementVariable->getValueType()->isData() && dynamic_pointer_cast<ValueTypeData>(statementVariable->getValueType())->getCountExpression() == nullptr) {
+        if (statementVariable->getValueType()->isData() &&
+            dynamic_pointer_cast<ValueTypeData>(statementVariable->getValueType())->getCountExpression() == nullptr) {
             statementVariable->valueType = make_shared<ValueTypeData>(
                 dynamic_pointer_cast<ValueTypeData>(statementVariable->getValueType())->getElementValueType(),
                 dynamic_pointer_cast<ValueTypeData>(statementVariable->getExpression()->getValueType())->getCountExpression(),
@@ -716,14 +704,16 @@ void Analyzer::checkStatement(shared_ptr<StatementVariable> statementVariable) {
     }
 
     // data types should have count expression
-    if (statementVariable->getValueType()->isData() && dynamic_pointer_cast<ValueTypeData>(statementVariable->getValueType())->getCountExpression() == nullptr) {
+    if (statementVariable->getValueType()->isData() &&
+        dynamic_pointer_cast<ValueTypeData>(statementVariable->getValueType())->getCountExpression() == nullptr) {
         markErrorInvalidType(statementVariable->getValueType()->getLocation(), statementVariable->getValueType(), nullptr);
         return;
     }
 
     // try registering in scope
-    AnalyzerScopeRegisterResult registerResult = scope->variableScope->registerValueType(statementVariable->getGlobalIdentifier(), statementVariable->getValueType(), true);
-    if (registerResult != AnalyzerScopeRegisterResult::SUCCES) {
+    AnalyzerScopeRegisterResult registerResult =
+        scope->variableScope->registerValueType(statementVariable->getGlobalIdentifier(), statementVariable->getValueType(), true);
+    if (registerResult != AnalyzerScopeRegisterResult::SUCCESS) {
         markErrorInvalidRegistration(statementVariable->getLocation(), statementVariable->getIdentifier(), registerResult);
         return;
     }
@@ -742,8 +732,13 @@ void Analyzer::checkStatement(shared_ptr<StatementVariableDeclaration> statement
         return;
 
     // data types should have count expression
-    if (statementVariableDeclaration->getValueType()->isData() && statementVariableDeclaration->getValueType()->toData()->getCountExpression() == nullptr) {
-        markErrorInvalidType(statementVariableDeclaration->getValueType()->getLocation(), statementVariableDeclaration->getValueType(), nullptr);
+    if (statementVariableDeclaration->getValueType()->isData() &&
+        statementVariableDeclaration->getValueType()->toData()->getCountExpression() == nullptr) {
+        markErrorInvalidType(
+            statementVariableDeclaration->getValueType()->getLocation(),
+            statementVariableDeclaration->getValueType(),
+            nullptr
+        );
         return;
     }
 
@@ -751,8 +746,9 @@ void Analyzer::checkStatement(shared_ptr<StatementVariableDeclaration> statement
     string identifier = statementVariableDeclaration->getGlobalIdentifier();
     // variable declarations are allowed (in blobs)
     if (!identifier.empty()) {
-        AnalyzerScopeRegisterResult registerResult = scope->variableScope->registerValueType(identifier, statementVariableDeclaration->getValueType(), false);
-        if (registerResult != AnalyzerScopeRegisterResult::SUCCES) {
+        AnalyzerScopeRegisterResult registerResult =
+            scope->variableScope->registerValueType(identifier, statementVariableDeclaration->getValueType(), false);
+        if (registerResult != AnalyzerScopeRegisterResult::SUCCESS) {
             markErrorInvalidRegistration(statementVariableDeclaration->getLocation(), identifier, registerResult);
             return;
         }
@@ -761,7 +757,11 @@ void Analyzer::checkStatement(shared_ptr<StatementVariableDeclaration> statement
 
 // Expressions
 
-shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<Expression> expression, shared_ptr<Expression> parentExpression, shared_ptr<ValueType> returnType) {
+shared_ptr<ValueType> Analyzer::typeForExpression(
+    shared_ptr<Expression> expression,
+    shared_ptr<Expression> parentExpression,
+    shared_ptr<ValueType> returnType
+) {
     if (expression == nullptr)
         return nullptr;
 
@@ -825,10 +825,8 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionBinary> e
     // Logical must already evaluate to bool
     // bitwise we want to leave as they are and leave it to the module builder
     if (expressionBinary->isArithmetic() || expressionBinary->isComparison()) {
-        shared_ptr<ValueType> commonType = commonImplicitCastValueType({
-            expressionBinary->getLeft()->getValueType(),
-            expressionBinary->getRight()->getValueType()
-        });
+        shared_ptr<ValueType> commonType =
+            commonImplicitCastValueType({expressionBinary->getLeft()->getValueType(), expressionBinary->getRight()->getValueType()});
 
         if (commonType->isNone()) {
             markErrorInvalidOperationBinary(
@@ -840,17 +838,9 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionBinary> e
             return nullptr;
         }
 
-        expressionBinary->left = checkAndTryCasting(
-            expressionBinary->getLeft(),
-            commonType,
-            nullptr
-        );
+        expressionBinary->left = checkAndTryCasting(expressionBinary->getLeft(), commonType, nullptr);
 
-        expressionBinary->right = checkAndTryCasting(
-            expressionBinary->getRight(),
-            commonType,
-            nullptr
-        );
+        expressionBinary->right = checkAndTryCasting(expressionBinary->getRight(), commonType, nullptr);
     }
 
     expressionBinary->valueType = typeForBinaryOperation(
@@ -874,117 +864,127 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionCall> exp
     int extraArguments = 0;
 
     if (!scope->level([&]() -> bool {
-        // check for built-in
-        if (parentExpression != nullptr) {
-            bool isParentPointer = parentExpression->getValueType()->isPtr();
-            bool isParentBlob = parentExpression->getValueType()->isBlob();
-            bool isParentProto = parentExpression->getValueType()->isProto();
-            bool isVal = expressionCall->getName().compare("val") == 0;
+            // check for built-in
+            if (parentExpression != nullptr) {
+                bool isParentPointer = parentExpression->getValueType()->isPtr();
+                bool isParentBlob = parentExpression->getValueType()->isBlob();
+                bool isParentProto = parentExpression->getValueType()->isProto();
+                bool isVal = expressionCall->getName().compare("val") == 0;
 
-            if (isParentPointer && isVal && dynamic_pointer_cast<ValueTypePtr>(parentExpression->getValueType())->getPointeeValueType()->isFun()) {
-                valueType = dynamic_pointer_cast<ValueTypePtr>(parentExpression->getValueType())->getPointeeValueType();
-            } else if (isParentBlob) {
-                shared_ptr<ValueTypeBlob> parentBlobValueType = dynamic_pointer_cast<ValueTypeBlob>(parentExpression->getValueType());
-                string functionName = format("{}.{}", parentBlobValueType->getSymbolName()->getGlobalName(), expressionCall->getName());
-                valueType = scope->functionScope->getValueType(functionName);
-                if (valueType == nullptr) {
-                    markErrorNotDefined(expressionCall->getLocation(), functionName);
-                    return false;
-                }
-                extraArguments = 1; // for the implicit "it"
-                scope->boxedScope->registerNamedValueTypesMap(*parentBlobValueType->getNamedValueTypeKeys(), parentBlobValueType->getNamedValueTypes());
-            } else if (isParentProto) {
-                auto oMembers = scope->protoScope->getFields(parentExpression->getValueType()->toProto()->getSymbolName());
-                if (!oMembers) {
-                    markErrorNotDefined(parentExpression->getLocation(), parentExpression->getValueType()->toProto()->getSymbolName()->getGlobalName());
-                    return false;
-                }
-                for (pair<string, shared_ptr<ValueType>> &member : *oMembers) {
-                    if (expressionCall->getName().compare(member.first) == 0) {
-                        valueType = member.second;
+                if (isParentPointer && isVal &&
+                    dynamic_pointer_cast<ValueTypePtr>(parentExpression->getValueType())->getPointeeValueType()->isFun()) {
+                    valueType = dynamic_pointer_cast<ValueTypePtr>(parentExpression->getValueType())->getPointeeValueType();
+                } else if (isParentBlob) {
+                    shared_ptr<ValueTypeBlob> parentBlobValueType = dynamic_pointer_cast<ValueTypeBlob>(parentExpression->getValueType());
+                    string functionName = format("{}.{}", parentBlobValueType->getSymbolName()->getGlobalName(), expressionCall->getName());
+                    valueType = scope->functionScope->getValueType(functionName);
+                    if (valueType == nullptr) {
+                        markErrorNotDefined(expressionCall->getLocation(), functionName);
+                        return false;
                     }
-                }
-                extraArguments = 1; // for the implicit "it"
-            } else {
-                if (isParentPointer) {
-                    markErrorInvalidType(expressionCall->getLocation(), parentExpression->getValueType()->toPtr()->getPointeeValueType(), nullptr);
+                    extraArguments = 1; // for the implicit "it"
+                    optional<vector<string>> oNamedValueTypeKeys = parentBlobValueType->getNamedValueTypeKeys();
+                    if (oNamedValueTypeKeys)
+                        scope->boxedScope->registerNamedValueTypesMap(*oNamedValueTypeKeys, parentBlobValueType->getNamedValueTypes());
+                } else if (isParentProto) {
+                    auto oMembers = scope->protoScope->getFields(parentExpression->getValueType()->toProto()->getSymbolName());
+                    if (!oMembers) {
+                        markErrorNotDefined(
+                            parentExpression->getLocation(),
+                            parentExpression->getValueType()->toProto()->getSymbolName()->getGlobalName()
+                        );
+                        return false;
+                    }
+                    for (pair<string, shared_ptr<ValueType>> &member : *oMembers) {
+                        if (expressionCall->getName().compare(member.first) == 0) {
+                            valueType = member.second;
+                        }
+                    }
+                    extraArguments = 1; // for the implicit "it"
                 } else {
-                    markErrorInvalidType(expressionCall->getLocation(), parentExpression->getValueType(), nullptr);
+                    if (isParentPointer) {
+                        markErrorInvalidType(
+                            expressionCall->getLocation(),
+                            parentExpression->getValueType()->toPtr()->getPointeeValueType(),
+                            nullptr
+                        );
+                    } else {
+                        markErrorInvalidType(expressionCall->getLocation(), parentExpression->getValueType(), nullptr);
+                    }
+                    return false;
                 }
+            } else {
+                expressionCall->setModuleName(module->getName());
+                valueType = scope->functionScope->getValueType(expressionCall->getGlobalName());
+            }
+
+            // check if defined
+            if (valueType == nullptr) {
+                markErrorNotDefined(expressionCall->getLocation(), expressionCall->getGlobalName());
                 return false;
             }
-        } else {
-            expressionCall->setModuleName(module->getName());
-            valueType = scope->functionScope->getValueType(expressionCall->getGlobalName());
-        }
 
-        // check if defined
-        if (valueType == nullptr) {
-            markErrorNotDefined(expressionCall->getLocation(), expressionCall->getGlobalName());
-            return false;
-        }
-
-        // check arguments count
-        vector<shared_ptr<ValueType>> argumentTypes = dynamic_pointer_cast<ValueTypeFun>(valueType)->getArgumentValueTypes();
-        if (argumentTypes.size() != expressionCall->getArgumentExpressions().size() + extraArguments) {
-            markErrorInvalidArgumentsCount(
-                expressionCall->getLocation(),
-                expressionCall->getArgumentExpressions().size(),
-                argumentTypes.size() - extraArguments
-            );
-            return false;
-        }
-        // check argument types
-        // we want to skip the implicit argumnets hence startring from "extraArguments"
-        for (int i=extraArguments; i<argumentTypes.size(); i++) {
-            shared_ptr<ValueType> targetType = typeForCheckedValueType(argumentTypes.at(i), false);
-
-            // ignore the implicit arguments
-            int argumentExpressionIndex = i - extraArguments;
-
-            expressionCall->argumentExpressions[argumentExpressionIndex] = checkAndTryCasting(
-                expressionCall->getArgumentExpressions().at(argumentExpressionIndex),
-                targetType,
-                dynamic_pointer_cast<ValueTypeFun>(valueType)->getReturnValueType()
-            );
-            if (expressionCall->getArgumentExpressions().at(argumentExpressionIndex) == nullptr)
-                return false;
-
-            shared_ptr<ValueType> sourceType = expressionCall->getArgumentExpressions().at(argumentExpressionIndex)->getValueType();
-            if (sourceType == nullptr)
-                return false;
-
-            if (!sourceType->isEqual(targetType)) {
-                markErrorInvalidType(
+            // check arguments count
+            vector<shared_ptr<ValueType>> argumentTypes = dynamic_pointer_cast<ValueTypeFun>(valueType)->getArgumentValueTypes();
+            if (argumentTypes.size() != expressionCall->getArgumentExpressions().size() + extraArguments) {
+                markErrorInvalidArgumentsCount(
                     expressionCall->getLocation(),
-                    sourceType,
-                    targetType
+                    expressionCall->getArgumentExpressions().size(),
+                    argumentTypes.size() - extraArguments
                 );
-                expressionCall->valueType = nullptr;
                 return false;
             }
-        }
+            // check argument types
+            // we want to skip the implicit argumnets hence startring from "extraArguments"
+            for (int i = extraArguments; i < argumentTypes.size(); i++) {
+                shared_ptr<ValueType> targetType = typeForCheckedValueType(argumentTypes.at(i), false);
 
-        expressionCall->valueType = typeForCheckedValueType(valueType->toFun()->getReturnValueType(), false);
-        if (expressionCall->getValueType() == nullptr) {
-            markErrorInvalidType(valueType->toFun()->getReturnValueType()->getLocation(), valueType->toFun()->getReturnValueType(), nullptr);
-            return false;
-        }
+                // ignore the implicit arguments
+                int argumentExpressionIndex = i - extraArguments;
 
-        return true;
-    })) { return nullptr; }
+                expressionCall->argumentExpressions[argumentExpressionIndex] = checkAndTryCasting(
+                    expressionCall->getArgumentExpressions().at(argumentExpressionIndex),
+                    targetType,
+                    dynamic_pointer_cast<ValueTypeFun>(valueType)->getReturnValueType()
+                );
+                if (expressionCall->getArgumentExpressions().at(argumentExpressionIndex) == nullptr)
+                    return false;
+
+                shared_ptr<ValueType> sourceType = expressionCall->getArgumentExpressions().at(argumentExpressionIndex)->getValueType();
+                if (sourceType == nullptr)
+                    return false;
+
+                if (!sourceType->isEqual(targetType)) {
+                    markErrorInvalidType(expressionCall->getLocation(), sourceType, targetType);
+                    expressionCall->valueType = nullptr;
+                    return false;
+                }
+            }
+
+            expressionCall->valueType = typeForCheckedValueType(valueType->toFun()->getReturnValueType(), false);
+            if (expressionCall->getValueType() == nullptr) {
+                markErrorInvalidType(
+                    valueType->toFun()->getReturnValueType()->getLocation(),
+                    valueType->toFun()->getReturnValueType(),
+                    nullptr
+                );
+                return false;
+            }
+
+            return true;
+        })) {
+        return nullptr;
+    }
 
     return expressionCall->getValueType();
 }
 
 shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionCast> expressionCast, shared_ptr<Expression> parentExpression) {
     // update count expression type
-    if (expressionCast->getValueType()->isData() && dynamic_pointer_cast<ValueTypeData>(expressionCast->getValueType())->getCountExpression() != nullptr) {
-        dynamic_pointer_cast<ValueTypeData>(expressionCast->getValueType())->getCountExpression()->valueType = typeForExpression(
-            dynamic_pointer_cast<ValueTypeData>(expressionCast->getValueType())->getCountExpression(),
-            nullptr,
-            nullptr
-        );
+    if (expressionCast->getValueType()->isData() &&
+        dynamic_pointer_cast<ValueTypeData>(expressionCast->getValueType())->getCountExpression() != nullptr) {
+        dynamic_pointer_cast<ValueTypeData>(expressionCast->getValueType())->getCountExpression()->valueType =
+            typeForExpression(dynamic_pointer_cast<ValueTypeData>(expressionCast->getValueType())->getCountExpression(), nullptr, nullptr);
     }
 
     expressionCast->valueType = typeForCheckedValueType(expressionCast->getValueType(), false);
@@ -1021,7 +1021,8 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionCast> exp
 
     if (areNumeric || areBool || areDataNumeric || areDataBool | isAddressToPointer) {
         // if cast does not have a count expression, use one from the parent expression
-        if (expressionCast->getValueType()->isData() && dynamic_pointer_cast<ValueTypeData>(expressionCast->getValueType())->getCountExpression() == nullptr) {
+        if (expressionCast->getValueType()->isData() &&
+            dynamic_pointer_cast<ValueTypeData>(expressionCast->getValueType())->getCountExpression() == nullptr) {
             expressionCast->valueType = make_shared<ValueTypeData>(
                 dynamic_pointer_cast<ValueTypeData>(expressionCast->getValueType())->getElementValueType(),
                 dynamic_pointer_cast<ValueTypeData>(parentExpression->getValueType())->getCountExpression(),
@@ -1029,7 +1030,7 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionCast> exp
             );
         }
         return expressionCast->getValueType();
-    // cast composite to complex type
+        // cast composite to complex type
     } else if (isSourceComposite && (isTargetBlob || isTargetData || isTargetEnumField || isTargetPointer || isTargetProto)) {
         if (canImplicitCast(parentExpression->getValueType(), expressionCast->getValueType())) {
             // we don't want to cast the whole composite, just the individual expression
@@ -1037,19 +1038,19 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionCast> exp
             checkAndTryCasting(parentExpression, expressionCast->getValueType(), nullptr);
             return expressionCast->getValueType();
         }
-    // from boxed
+        // from boxed
     } else if (isSourceBoxed) {
         if (parentExpression->getValueType()->toBoxed()->getBoxedValueType()->isEqual(expressionCast->getValueType()))
             return expressionCast->getValueType();
-    // from enum
+        // from enum
     } else if (isSourceEnum && isTargetNumeric) {
         return expressionCast->getValueType();
-    // from blob to blob
+        // from blob to blob
     } else if (isSourceBlob && isTargetBlob) {
         if (parentExpression->getValueType()->toBlob()->getSymbolName()->isEqual(expressionCast->getValueType()->toBlob()->getSymbolName()))
             return expressionCast->getValueType();
-    }  else if (isTargetPointer && !isSourceComposite) {
-        shared_ptr<ValueTypePtr> ptrValueType =  expressionCast->getValueType()->toPtr();
+    } else if (isTargetPointer && !isSourceComposite) {
+        shared_ptr<ValueTypePtr> ptrValueType = expressionCast->getValueType()->toPtr();
         if (ptrValueType->getPointeeValueType() == nullptr) {
             ptrValueType->pointeeValueType = parentExpression->getValueType()->clone();
             return ptrValueType;
@@ -1066,21 +1067,26 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionChained> 
     shared_ptr<Expression> parentExpression = nullptr;
 
     if (!scope->level([&]() -> bool {
-        for (shared_ptr<Expression> chainExpression : expressionChained->getChainExpressions()) {
-            shared_ptr<ValueType> chainType = typeForExpression(chainExpression, parentExpression, nullptr);
-            chainExpression->valueType = chainType;
-            parentExpression = chainExpression;
-            if (chainType == nullptr)
-                return false;
-            if (shared_ptr<ValueTypeBlob> valueTypeBlob = dynamic_pointer_cast<ValueTypeBlob>(chainType)) {
-                scope->boxedScope->registerNamedValueTypesMap(*valueTypeBlob->getNamedValueTypeKeys(), valueTypeBlob->getNamedValueTypes());
+            for (shared_ptr<Expression> chainExpression : expressionChained->getChainExpressions()) {
+                shared_ptr<ValueType> chainType = typeForExpression(chainExpression, parentExpression, nullptr);
+                chainExpression->valueType = chainType;
+                parentExpression = chainExpression;
+                if (chainType == nullptr)
+                    return false;
+
+                if (shared_ptr<ValueTypeBlob> valueTypeBlob = dynamic_pointer_cast<ValueTypeBlob>(chainType)) {
+                    optional<vector<string>> oNamedValueTypeKeys = valueTypeBlob->getNamedValueTypeKeys();
+                    if (oNamedValueTypeKeys)
+                        scope->boxedScope->registerNamedValueTypesMap(*oNamedValueTypeKeys, valueTypeBlob->getNamedValueTypes());
+                }
             }
-        }
 
-        expressionChained->valueType = parentExpression->getValueType();
+            expressionChained->valueType = parentExpression->getValueType();
 
-        return true;
-    })) { return nullptr; }
+            return true;
+        })) {
+        return nullptr;
+    }
 
     return expressionChained->getValueType();
 }
@@ -1095,9 +1101,11 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionComposite
             return nullptr;
         elementTypes.push_back(elementType);
     }
-    shared_ptr<Expression> countExpression = ExpressionLiteral::expressionLiteralForUInt(elementTypes.size(), expressionCompositeLiteral->getLocation());
+    shared_ptr<Expression> countExpression =
+        ExpressionLiteral::expressionLiteralForUInt(elementTypes.size(), expressionCompositeLiteral->getLocation());
     countExpression->valueType = typeForExpression(countExpression, nullptr, nullptr);
-    expressionCompositeLiteral->valueType = make_shared<ValueTypeComposite>(elementTypes, countExpression, expressionCompositeLiteral->getLocation());
+    expressionCompositeLiteral->valueType =
+        make_shared<ValueTypeComposite>(elementTypes, countExpression, expressionCompositeLiteral->getLocation());
     return expressionCompositeLiteral->getValueType();
 }
 
@@ -1108,18 +1116,15 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionGrouping>
 
 shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionIfElse> expressionIfElse, shared_ptr<ValueType> returnValueType) {
     // first check that condition is as BOOL
-    expressionIfElse->conditionExpression = checkAndTryCasting(expressionIfElse->getConditionExpression(), ValueTypeSimple::BOOL, returnValueType);
+    expressionIfElse->conditionExpression =
+        checkAndTryCasting(expressionIfElse->getConditionExpression(), ValueTypeSimple::BOOL, returnValueType);
     if (expressionIfElse->getConditionExpression() == nullptr)
         return nullptr;
     shared_ptr<ValueType> conditionType = expressionIfElse->getConditionExpression()->getValueType();
     if (conditionType == nullptr) {
         return nullptr;
     } else if (!conditionType->isEqual(ValueTypeSimple::BOOL)) {
-        markErrorInvalidType(
-            conditionType->getLocation(),
-            conditionType,
-            ValueTypeSimple::BOOL
-        );
+        markErrorInvalidType(conditionType->getLocation(), conditionType, ValueTypeSimple::BOOL);
     }
 
     vector<shared_ptr<ValueType>> conditionValueTypes;
@@ -1135,7 +1140,8 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionIfElse> e
     // Else expression
     if (expressionIfElse->getElseExpression() != nullptr) {
         scope->pushLevel();
-        expressionIfElse->getElseExpression()->valueType = typeForExpression(expressionIfElse->getElseExpression(), nullptr, returnValueType);
+        expressionIfElse->getElseExpression()->valueType =
+            typeForExpression(expressionIfElse->getElseExpression(), nullptr, returnValueType);
         scope->popLevel();
         if (expressionIfElse->getElseExpression()->getValueType() == nullptr)
             return nullptr;
@@ -1146,17 +1152,11 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionIfElse> e
     if (expressionIfElse->getElseExpression() != nullptr) {
         expressionIfElse->valueType = commonImplicitCastValueType(conditionValueTypes);
 
-        expressionIfElse->thenExpression = checkAndTryCasting(
-            expressionIfElse->getThenExpression(),
-            expressionIfElse->getValueType(),
-            returnValueType
-        );
-        expressionIfElse->elseExpression = checkAndTryCasting(
-            expressionIfElse->getElseExpression(),
-            expressionIfElse->getValueType(),
-            returnValueType
-        );
-    // Otherwise the whole thing is just none
+        expressionIfElse->thenExpression =
+            checkAndTryCasting(expressionIfElse->getThenExpression(), expressionIfElse->getValueType(), returnValueType);
+        expressionIfElse->elseExpression =
+            checkAndTryCasting(expressionIfElse->getElseExpression(), expressionIfElse->getValueType(), returnValueType);
+        // Otherwise the whole thing is just none
     } else {
         expressionIfElse->valueType = make_shared<ValueTypeSimple>(ValueTypeKind::NONE, expressionIfElse->getLocation());
     }
@@ -1188,7 +1188,10 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionLiteral> 
     return expressionLiteral->getValueType();
 }
 
-std::shared_ptr<ValueType> Analyzer::typeForExpression(std::shared_ptr<ExpressionMatch> expressionMatch, shared_ptr<ValueType> returnValueType) {
+std::shared_ptr<ValueType> Analyzer::typeForExpression(
+    std::shared_ptr<ExpressionMatch> expressionMatch,
+    shared_ptr<ValueType> returnValueType
+) {
     expressionMatch->getSwitchExpression()->valueType = typeForExpression(expressionMatch->getSwitchExpression(), nullptr, returnValueType);
     if (expressionMatch->getSwitchExpression()->getValueType() == nullptr)
         return nullptr;
@@ -1197,29 +1200,33 @@ std::shared_ptr<ValueType> Analyzer::typeForExpression(std::shared_ptr<Expressio
 
     // Evaluate each of the case expressions
     if (!scope->level([&]() -> bool {
-        scope->boxedScope->registerNamedValueTypesMap(
-            *scope->enumScope->getNamedValueTypeKeys(expressionMatch->getSwitchExpression()->getValueType()->toEnum()->getSymbolName()),
-            expressionMatch->getSwitchExpression()->getValueType()->toEnum()->getNamedValueTypes()
-        );
-        for (pair<shared_ptr<Pattern>, shared_ptr<Expression>> &casePair : expressionMatch->getCasePairs()) {
-            casePair.first->valueType = typeForCheckedValueType(casePair.first->getValueType(), false);
-            if (casePair.first->getValueType() == nullptr)
-                return false;
-            checkPattern(casePair.first, expressionMatch->getSwitchExpression()->getValueType());
-            if (!scope->level([&]() -> bool {
-                scope->variableScope->registerAnonymousValueType(casePair.first->getValueType());
-                casePair.second->valueType = typeForExpression(casePair.second, nullptr, returnValueType);
-                if (casePair.second->getValueType() == nullptr)
+            scope->boxedScope->registerNamedValueTypesMap(
+                *scope->enumScope->getNamedValueTypeKeys(expressionMatch->getSwitchExpression()->getValueType()->toEnum()->getSymbolName()),
+                expressionMatch->getSwitchExpression()->getValueType()->toEnum()->getNamedValueTypes()
+            );
+            for (pair<shared_ptr<Pattern>, shared_ptr<Expression>> &casePair : expressionMatch->getCasePairs()) {
+                casePair.first->valueType = typeForCheckedValueType(casePair.first->getValueType(), false);
+                if (casePair.first->getValueType() == nullptr)
                     return false;
+                checkPattern(casePair.first, expressionMatch->getSwitchExpression()->getValueType());
+                if (!scope->level([&]() -> bool {
+                        scope->variableScope->registerAnonymousValueType(casePair.first->getValueType());
+                        casePair.second->valueType = typeForExpression(casePair.second, nullptr, returnValueType);
+                        if (casePair.second->getValueType() == nullptr)
+                            return false;
 
-                return true;
-            })) { return false; }
+                        return true;
+                    })) {
+                    return false;
+                }
 
-            caseValueTypes.push_back(casePair.second->getValueType());
-        }
+                caseValueTypes.push_back(casePair.second->getValueType());
+            }
 
-        return true;
-    })) { return nullptr; };
+            return true;
+        })) {
+        return nullptr;
+    };
 
     // Else expression
     if (expressionMatch->getElseExpression() != nullptr) {
@@ -1233,8 +1240,9 @@ std::shared_ptr<ValueType> Analyzer::typeForExpression(std::shared_ptr<Expressio
 
         for (pair<shared_ptr<Pattern>, shared_ptr<Expression>> &casePair : expressionMatch->getCasePairs())
             casePair.second = checkAndTryCasting(casePair.second, expressionMatch->getValueType(), returnValueType);
-        expressionMatch->elseExpression = checkAndTryCasting(expressionMatch->getElseExpression(), expressionMatch->getValueType(), returnValueType);
-    // Otherwise the whole thing is just none
+        expressionMatch->elseExpression =
+            checkAndTryCasting(expressionMatch->getElseExpression(), expressionMatch->getValueType(), returnValueType);
+        // Otherwise the whole thing is just none
     } else {
         expressionMatch->valueType = make_shared<ValueTypeSimple>(ValueTypeKind::NONE, expressionMatch->getLocation());
     }
@@ -1252,7 +1260,7 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionUnary> ex
         markErrorInvalidOperationUnary(expressionUnary->getLocation(), operation, subType);
         return nullptr;
     }
-    
+
     expressionUnary->valueType = typeForUnaryOperation(operation, subType);
 
     return expressionUnary->getValueType();
@@ -1282,12 +1290,13 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
             expressionValue->valueType = ValueTypeSimple::UINT;
             expressionValue->valueKind = ExpressionValueKind::BUILT_IN_COUNT;
             return expressionValue->getValueType();
-        // parent pointer
+            // parent pointer
         } else if (isParentPointer && isVal) {
             switch (expressionValue->getValueKind()) {
                 case ExpressionValueKind::SIMPLE:
                 case ExpressionValueKind::BUILT_IN_VAL_SIMPLE:
-                    expressionValue->valueType = dynamic_pointer_cast<ValueTypePtr>(parentExpression->getValueType())->getPointeeValueType();
+                    expressionValue->valueType =
+                        dynamic_pointer_cast<ValueTypePtr>(parentExpression->getValueType())->getPointeeValueType();
                     expressionValue->valueKind = ExpressionValueKind::BUILT_IN_VAL_SIMPLE;
                     break;
                 case ExpressionValueKind::DATA:
@@ -1302,9 +1311,14 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
                         );
                         break;
                     }
-                    expressionValue->valueType = dynamic_pointer_cast<ValueTypeData>(dynamic_pointer_cast<ValueTypePtr>(parentExpression->getValueType())->getPointeeValueType())->getElementValueType();
+                    expressionValue->valueType =
+                        dynamic_pointer_cast<ValueTypeData>(
+                            dynamic_pointer_cast<ValueTypePtr>(parentExpression->getValueType())->getPointeeValueType()
+                        )
+                            ->getElementValueType();
                     expressionValue->valueKind = ExpressionValueKind::BUILT_IN_VAL_DATA;
-                    expressionValue->indexExpression = checkAndTryCasting(expressionValue->getIndexExpression(), ValueTypeSimple::UINT, nullptr);
+                    expressionValue->indexExpression =
+                        checkAndTryCasting(expressionValue->getIndexExpression(), ValueTypeSimple::UINT, nullptr);
                     break;
                 default:
                     expressionValue->valueType = nullptr;
@@ -1320,22 +1334,22 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
             expressionValue->valueType = ValueTypeSimple::A;
             expressionValue->valueKind = ExpressionValueKind::BUILT_IN_VADR;
             return expressionValue->getValueType();
-        // parent enum/enum field
+            // parent enum/enum field
         } else if ((isParentEnum || isParentEnumField) && isTag) {
             expressionValue->valueType = ValueTypeSimple::UINT;
             expressionValue->valueKind = ExpressionValueKind::BUILT_IN_TAG;
             return expressionValue->getValueType();
-        // parent enum field
+            // parent enum field
         } else if (isParentEnumField && isVal) {
             expressionValue->valueType = parentExpression->getValueType()->toEnumField()->getPayloadValueType();
             expressionValue->valueKind = ExpressionValueKind::BUILT_IN_VAL_SIMPLE;
             return expressionValue->getValueType();
-        // parent cast
+            // parent cast
         } else if (!isParentCast && isAdr) {
             expressionValue->valueType = ValueTypeSimple::A;
             expressionValue->valueKind = ExpressionValueKind::BUILT_IN_ADR;
             return expressionValue->getValueType();
-        // size
+            // size
         } else if (isSize) {
             expressionValue->valueType = ValueTypeSimple::UINT;
             expressionValue->valueKind = ExpressionValueKind::BUILT_IN_SIZE;
@@ -1355,7 +1369,7 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
             if (expressionValue->getIndexExpression() == nullptr) {
                 markErrorInvalidBuiltIn(expressionValue->getLocation(), "bit", parentExpression->getValueType());
                 return nullptr;
-            // And the index has to be a unit
+                // And the index has to be a unit
             } else if (!expressionValue->getIndexExpression()->getValueType()->isUnsignedInteger()) {
                 markErrorInvalidType(
                     expressionValue->getIndexExpression()->getLocation(),
@@ -1365,66 +1379,73 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
                 return nullptr;
             }
             return expressionValue->getValueType();
-        // parent blob
+            // parent blob
         } else if (isParentBlob) {
             shared_ptr<ValueTypeBlob> blobValueType = dynamic_pointer_cast<ValueTypeBlob>(parentExpression->getValueType());
             string blobName = blobValueType->getSymbolName()->getGlobalName();
             optional<vector<AnalyzerScopeBlob::Field>> blobFields = scope->blobScope->getFields(blobValueType->getSymbolName());
             if (blobFields) {
                 if (!scope->level([&]() -> bool {
-                    scope->boxedScope->registerNamedValueTypesMap(*blobValueType->getNamedValueTypeKeys(), blobValueType->getNamedValueTypes());
+                        optional<vector<string>> oNamedValueTypeKeys = blobValueType->getNamedValueTypeKeys();
+                        if (oNamedValueTypeKeys)
+                            scope->boxedScope->registerNamedValueTypesMap(*oNamedValueTypeKeys, blobValueType->getNamedValueTypes());
 
-                    string nameVariable = expressionValue->getIdentifier();
-                    string nameFunction = format("{}.{}", blobName, expressionValue->getIdentifier());
-                    for (AnalyzerScopeBlob::Field &blobField : *blobFields) {
-                        if (nameVariable == blobField.name || nameFunction == blobField.name) {
-                            // found corresponding blob, check if we can access it
-                            if (blobName != scope->blobScope->getContextBlobName() && !blobField.isPublic) {
-                                markErrorInvalidAccess(expressionValue->getLocation(), expressionValue->getIdentifier());
-                            }
-                            // then decide if it's a simple or data access
-                            switch (expressionValue->getValueKind()) {
-                                case ExpressionValueKind::SIMPLE: {
-                                    // resolve type of named type if required
-                                    expressionValue->valueType = typeForCheckedValueType(blobField.valueType, false);
-                                    return true;
+                        string nameVariable = expressionValue->getIdentifier();
+                        string nameFunction = format("{}.{}", blobName, expressionValue->getIdentifier());
+                        for (AnalyzerScopeBlob::Field &blobField : *blobFields) {
+                            if (nameVariable == blobField.name || nameFunction == blobField.name) {
+                                // found corresponding blob, check if we can access it
+                                if (blobName != scope->blobScope->getContextBlobName() && !blobField.isPublic) {
+                                    markErrorInvalidAccess(expressionValue->getLocation(), expressionValue->getIdentifier());
                                 }
-                                case ExpressionValueKind::DATA: {
-                                    // make sure that the indexed value is an array
-                                    shared_ptr<ValueType> valueType = blobField.valueType;
-                                    if (valueType->getKind() != ValueTypeKind::DATA) {
-                                        markErrorInvalidType(expressionValue->getLocation(), valueType, nullptr);
-                                        return false;
+                                // then decide if it's a simple or data access
+                                switch (expressionValue->getValueKind()) {
+                                    case ExpressionValueKind::SIMPLE: {
+                                        // resolve type of named type if required
+                                        expressionValue->valueType = typeForCheckedValueType(blobField.valueType, false);
+                                        return true;
                                     }
-                                    expressionValue->valueType = dynamic_pointer_cast<ValueTypeData>(blobField.valueType)->getElementValueType();
-                                    expressionValue->getIndexExpression()->valueType = typeForExpression(expressionValue->getIndexExpression(), nullptr, nullptr);
-                                    // make sure that the index expression evaluates to an uint
-                                    shared_ptr<Expression> indexExpression = expressionValue->getIndexExpression();
-                                    if (!indexExpression->getValueType()->isUnsignedInteger()) {
-                                        markErrorInvalidType(indexExpression->getLocation(), indexExpression->getValueType(), ValueTypeSimple::UINT);
-                                        return false;
-                                    }
+                                    case ExpressionValueKind::DATA: {
+                                        // make sure that the indexed value is an array
+                                        shared_ptr<ValueType> valueType = blobField.valueType;
+                                        if (valueType->getKind() != ValueTypeKind::DATA) {
+                                            markErrorInvalidType(expressionValue->getLocation(), valueType, nullptr);
+                                            return false;
+                                        }
+                                        expressionValue->valueType =
+                                            dynamic_pointer_cast<ValueTypeData>(blobField.valueType)->getElementValueType();
+                                        expressionValue->getIndexExpression()->valueType =
+                                            typeForExpression(expressionValue->getIndexExpression(), nullptr, nullptr);
+                                        // make sure that the index expression evaluates to an uint
+                                        shared_ptr<Expression> indexExpression = expressionValue->getIndexExpression();
+                                        if (!indexExpression->getValueType()->isUnsignedInteger()) {
+                                            markErrorInvalidType(
+                                                indexExpression->getLocation(),
+                                                indexExpression->getValueType(),
+                                                ValueTypeSimple::UINT
+                                            );
+                                            return false;
+                                        }
 
-                                    return true;
+                                        return true;
+                                    }
+                                    default:
+                                        break;
                                 }
-                                default:
-                                    break;
                             }
                         }
-                    }
 
-                    markErrorNotDefined(expressionValue->getLocation(), expressionValue->getIdentifier());
-                    return false;
-                })) { return nullptr; }
+                        markErrorNotDefined(expressionValue->getLocation(), expressionValue->getIdentifier());
+                        return false;
+                    })) {
+                    return nullptr;
+                }
 
                 return expressionValue->getValueType();
             }
-            markErrorNotDefined(
-                expressionValue->getLocation(),
-                format("{}.{}", blobName, expressionValue->getIdentifier())
-            );
+            markErrorNotDefined(expressionValue->getLocation(), format("{}.{}", blobName, expressionValue->getIdentifier()));
             return nullptr;
-        // parent proto
+            // parent proto
         } else if (isParentProto) {
             auto members = *scope->protoScope->getFields(parentExpression->getValueType()->toProto()->getSymbolName());
             for (pair<string, shared_ptr<ValueType>> &member : members) {
@@ -1442,11 +1463,16 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
                                 return nullptr;
                             }
                             expressionValue->valueType = dynamic_pointer_cast<ValueTypeData>(member.second)->getElementValueType();
-                            expressionValue->getIndexExpression()->valueType = typeForExpression(expressionValue->getIndexExpression(), nullptr, nullptr);
+                            expressionValue->getIndexExpression()->valueType =
+                                typeForExpression(expressionValue->getIndexExpression(), nullptr, nullptr);
                             // make sure that the index expression evaluates to an uint
                             shared_ptr<Expression> indexExpression = expressionValue->getIndexExpression();
                             if (!indexExpression->getValueType()->isUnsignedInteger()) {
-                                markErrorInvalidType(indexExpression->getValueType()->getLocation(), indexExpression->getValueType(), ValueTypeSimple::UINT);
+                                markErrorInvalidType(
+                                    indexExpression->getValueType()->getLocation(),
+                                    indexExpression->getValueType(),
+                                    ValueTypeSimple::UINT
+                                );
                                 return nullptr;
                             }
                             return expressionValue->getValueType();
@@ -1458,20 +1484,22 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
             }
             markErrorNotDefined(
                 expressionValue->getLocation(),
-                format("{}.{}", parentExpression->getValueType()->toProto()->getSymbolName()->getGlobalName(), expressionValue->getIdentifier())
+                format(
+                    "{}.{}",
+                    parentExpression->getValueType()->toProto()->getSymbolName()->getGlobalName(),
+                    expressionValue->getIdentifier()
+                )
             );
             return nullptr;
         }
     }
 
     // first assume it's just simple
-    //shared_ptr<ValueType> type = scope->getVariableType(expressionValue->getIdentifier());
-    shared_ptr<ValueType> type = scope->variableScope->getValueType(expressionValue->getIdentifier());
+    shared_ptr<ValueType> type = scope->variableScope->getValueType(expressionValue->getIdentifier(), expressionValue->getLocation());
     // try with global identifier
     if (type == nullptr && expressionValue->getModuleName().empty()) {
         string globalIdentifier = format("{}.{}", module->getName(), expressionValue->getIdentifier());
-        //type = scope->getVariableType(globalIdentifier);
-        type = scope->variableScope->getValueType(globalIdentifier);
+        type = scope->variableScope->getValueType(globalIdentifier, expressionValue->getLocation());
         if (type != nullptr)
             expressionValue->setModuleName(module->getName());
     }
@@ -1486,11 +1514,7 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
             markErrorInvalidType(expressionValue->getLocation(), type, nullptr);
             return nullptr;
         }
-        expressionValue->indexExpression = checkAndTryCasting(
-            expressionValue->getIndexExpression(),
-            ValueTypeSimple::UINT,
-            nullptr
-        );
+        expressionValue->indexExpression = checkAndTryCasting(expressionValue->getIndexExpression(), ValueTypeSimple::UINT, nullptr);
         shared_ptr<Expression> indexExpression = expressionValue->getIndexExpression();
         // make sure that the index expression evaluates to an uint
         if (!indexExpression->getValueType()->isUnsignedInteger()) {
@@ -1499,17 +1523,16 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
         }
         type = dynamic_pointer_cast<ValueTypeData>(type)->getElementValueType();
         expressionValue->valueKind = ExpressionValueKind::DATA;
-    // check if it's blob's `it`
+        // check if it's blob's `it`
     } else if (type == nullptr && expressionValue->getIdentifier() == "it") {
-        //shared_ptr<ValueType> blobPtrType = scope->getVariableType(".pit");
-        shared_ptr<ValueType> blobPtrType = scope->variableScope->getValueType(".pit");
+        shared_ptr<ValueType> blobPtrType = scope->variableScope->getValueType(".pit", expressionValue->getLocation());
         if (blobPtrType == nullptr) {
             markErrorNotDefined(expressionValue->getLocation(), expressionValue->getIdentifier());
             return nullptr;
         }
         type = dynamic_pointer_cast<ValueTypePtr>(blobPtrType)->getPointeeValueType();
         expressionValue->valueKind = ExpressionValueKind::SIMPLE;
-    // check if it's a function
+        // check if it's a function
     } else if (type == nullptr) {
         type = scope->functionScope->getValueType(expressionValue->getIdentifier());
         if (type == nullptr && expressionValue->getModuleName().empty()) {
@@ -1521,7 +1544,7 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
         if (type != nullptr)
             expressionValue->valueKind = ExpressionValueKind::FUN;
     }
-    
+
     if (type == nullptr && parentExpression != nullptr) {
         markErrorNotDefined(expressionValue->getLocation(), format("member \".{}\"", expressionValue->getIdentifier()));
     } else if (type == nullptr) {
@@ -1545,8 +1568,8 @@ bool Analyzer::isUnaryOperationValidForType(ExpressionUnaryOperation operation, 
                 }
                 default:
                     break;
-            break;
-        }
+                    break;
+            }
         // numeric
         case ValueTypeKind::UINT:
         case ValueTypeKind::U8:
@@ -1596,7 +1619,11 @@ bool Analyzer::isUnaryOperationValidForType(ExpressionUnaryOperation operation, 
     return false;
 }
 
-bool Analyzer::isBinaryOperationValidForTypes(ExpressionBinaryOperation operation, shared_ptr<ValueType> firstType, shared_ptr<ValueType> secondType) const{
+bool Analyzer::isBinaryOperationValidForTypes(
+    ExpressionBinaryOperation operation,
+    shared_ptr<ValueType> firstType,
+    shared_ptr<ValueType> secondType
+) const {
     // Unbox types if required
     if (firstType->isBoxed())
         firstType = dynamic_pointer_cast<ValueTypeBoxed>(firstType)->getBoxedValueType();
@@ -1636,7 +1663,7 @@ bool Analyzer::isBinaryOperationValidForTypes(ExpressionBinaryOperation operatio
         case ValueTypeKind::FLOAT:
         case ValueTypeKind::F32:
         case ValueTypeKind::F64:
-        
+
         case ValueTypeKind::A: {
             switch (operation) {
                 // shift operations requires second type to be an unsigned integer
@@ -1718,7 +1745,11 @@ shared_ptr<ValueType> Analyzer::typeForUnaryOperation(ExpressionUnaryOperation o
     return type;
 }
 
- shared_ptr<ValueType> Analyzer::typeForBinaryOperation(ExpressionBinaryOperation operation, shared_ptr<ValueType> firstType, shared_ptr<ValueType> secondType) const {
+shared_ptr<ValueType> Analyzer::typeForBinaryOperation(
+    ExpressionBinaryOperation operation,
+    shared_ptr<ValueType> firstType,
+    shared_ptr<ValueType> secondType
+) const {
     switch (operation) {
         // Comparisions change into BOOL
         case ExpressionBinaryOperation::EQUAL:
@@ -1742,7 +1773,8 @@ shared_ptr<ValueType> Analyzer::typeForUnaryOperation(ExpressionUnaryOperation o
         case ExpressionBinaryOperation::BIT_AND:
         case ExpressionBinaryOperation::BIT_SHL:
         case ExpressionBinaryOperation::BIT_SHR: {
-            if (!firstType->isAddress() && !secondType->isAddress() && (firstType->isUnsignedInteger() || secondType->isUnsignedInteger())) {
+            if (!firstType->isAddress() && !secondType->isAddress() &&
+                (firstType->isUnsignedInteger() || secondType->isUnsignedInteger())) {
                 return ValueTypeSimple::UINT;
             } else if (firstType->isSignedInteger() || secondType->isSignedInteger()) {
                 return ValueTypeSimple::SINT;
@@ -1757,7 +1789,11 @@ shared_ptr<ValueType> Analyzer::typeForUnaryOperation(ExpressionUnaryOperation o
     return firstType;
 }
 
-shared_ptr<Expression> Analyzer::checkAndTryCasting(shared_ptr<Expression> sourceExpression, shared_ptr<ValueType> targetType, shared_ptr<ValueType> returnType) {
+shared_ptr<Expression> Analyzer::checkAndTryCasting(
+    shared_ptr<Expression> sourceExpression,
+    shared_ptr<ValueType> targetType,
+    shared_ptr<ValueType> returnType
+) {
     if (sourceExpression == nullptr)
         return nullptr;
 
@@ -1775,31 +1811,38 @@ shared_ptr<Expression> Analyzer::checkAndTryCasting(shared_ptr<Expression> sourc
     if (sourceExpression->getKind() == ExpressionKind::LITERAL && !targetType->isBoxed()) {
         sourceExpression->valueType = targetType;
         return sourceExpression;
-    // composite to blob
+        // composite to blob
     } else if (sourceExpression->getKind() == ExpressionKind::COMPOSITE_LITERAL && targetType->isBlob()) {
         scope->level([&]() -> bool {
             shared_ptr<ValueTypeBlob> targetValueTypeBlob = targetType->toBlob();
-            scope->boxedScope->registerNamedValueTypesMap(*targetValueTypeBlob->getNamedValueTypeKeys(), targetValueTypeBlob->getNamedValueTypes());
+            scope->boxedScope->registerNamedValueTypesMap(
+                *targetValueTypeBlob->getNamedValueTypeKeys(),
+                targetValueTypeBlob->getNamedValueTypes()
+            );
 
             sourceExpression->valueType = targetType;
-            vector<shared_ptr<ValueType>> blobMemberTypes = *scope->blobScope->getVariableFieldValueTypes(dynamic_pointer_cast<ValueTypeBlob>(targetType)->getSymbolName());
-            shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral = dynamic_pointer_cast<ExpressionCompositeLiteral>(sourceExpression);
-            for (int i=0; i<blobMemberTypes.size(); i++) {
+            vector<shared_ptr<ValueType>> blobMemberTypes =
+                *scope->blobScope->getVariableFieldValueTypes(dynamic_pointer_cast<ValueTypeBlob>(targetType)->getSymbolName());
+            shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral =
+                dynamic_pointer_cast<ExpressionCompositeLiteral>(sourceExpression);
+            for (int i = 0; i < blobMemberTypes.size(); i++) {
                 shared_ptr<ValueType> memberType = blobMemberTypes.at(i);
-                expressionCompositeLiteral->expressions[i] = checkAndTryCasting(expressionCompositeLiteral->getExpressions().at(i), memberType, returnType);
+                expressionCompositeLiteral->expressions[i] =
+                    checkAndTryCasting(expressionCompositeLiteral->getExpressions().at(i), memberType, returnType);
             }
 
             return true;
         });
 
         return sourceExpression;
-    // composite to proto
+        // composite to proto
     } else if (sourceExpression->getKind() == ExpressionKind::COMPOSITE_LITERAL && targetType->isProto()) {
         sourceExpression->valueType = targetType;
         return sourceExpression;
-    // composite to data
+        // composite to data
     } else if (sourceExpression->getKind() == ExpressionKind::COMPOSITE_LITERAL && targetType->isData()) {
-        shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral = dynamic_pointer_cast<ExpressionCompositeLiteral>(sourceExpression);
+        shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral =
+            dynamic_pointer_cast<ExpressionCompositeLiteral>(sourceExpression);
         // first update the type
         sourceExpression->valueType = make_shared<ValueTypeData>(
             dynamic_pointer_cast<ValueTypeData>(targetType)->getElementValueType(),
@@ -1809,27 +1852,35 @@ shared_ptr<Expression> Analyzer::checkAndTryCasting(shared_ptr<Expression> sourc
             ),
             sourceExpression->getLocation()
         );
-        sourceExpression->getValueType()->toData()->getCountExpression()->valueType = typeForExpression(sourceExpression->getValueType()->toData()->getCountExpression(), nullptr, returnType);
+        sourceExpression->getValueType()->toData()->getCountExpression()->valueType =
+            typeForExpression(sourceExpression->getValueType()->toData()->getCountExpression(), nullptr, returnType);
         // and then cast (if necessary) each of the element expressions
-        for (int i=0; i<expressionCompositeLiteral->getExpressions().size(); i++) {
+        for (int i = 0; i < expressionCompositeLiteral->getExpressions().size(); i++) {
             shared_ptr<Expression> sourceElementExpression = expressionCompositeLiteral->getExpressions().at(i);
-            sourceElementExpression = checkAndTryCasting(sourceElementExpression, dynamic_pointer_cast<ValueTypeData>(targetType)->getElementValueType(), returnType);
+            sourceElementExpression = checkAndTryCasting(
+                sourceElementExpression,
+                dynamic_pointer_cast<ValueTypeData>(targetType)->getElementValueType(),
+                returnType
+            );
         }
         // check if types are already equal or we need additional cast
-        if (dynamic_pointer_cast<ValueTypeData>(targetType)->getCountExpression() == nullptr || expressionCompositeLiteral->getValueType()->isEqual(targetType))
+        if (dynamic_pointer_cast<ValueTypeData>(targetType)->getCountExpression() == nullptr ||
+            expressionCompositeLiteral->getValueType()->isEqual(targetType))
             return sourceExpression;
-    // composite to pointer
+        // composite to pointer
     } else if (sourceExpression->getKind() == ExpressionKind::COMPOSITE_LITERAL && targetType->isPtr()) {
         sourceExpression->valueType = targetType;
         // make sure the composite element expression is of type a
-        shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral = dynamic_pointer_cast<ExpressionCompositeLiteral>(sourceExpression);
+        shared_ptr<ExpressionCompositeLiteral> expressionCompositeLiteral =
+            dynamic_pointer_cast<ExpressionCompositeLiteral>(sourceExpression);
         shared_ptr<Expression> sourceElementExpression = expressionCompositeLiteral->getExpressions().at(0);
         sourceElementExpression = checkAndTryCasting(sourceElementExpression, ValueTypeSimple::A, nullptr);
         return sourceExpression;
-    // data to data
+        // data to data
     } else if (sourceExpression->getValueType()->isData() && targetType->isData()) {
         if (dynamic_pointer_cast<ValueTypeData>(sourceType)->getCountExpression() != nullptr)
-            dynamic_pointer_cast<ValueTypeData>(sourceType)->getCountExpression()->valueType = typeForExpression(dynamic_pointer_cast<ValueTypeData>(sourceType)->getCountExpression(), nullptr, returnType);
+            dynamic_pointer_cast<ValueTypeData>(sourceType)->getCountExpression()->valueType =
+                typeForExpression(dynamic_pointer_cast<ValueTypeData>(sourceType)->getCountExpression(), nullptr, returnType);
 
         if (dynamic_pointer_cast<ValueTypeData>(targetType)->getCountExpression() == nullptr)
             return sourceExpression;
@@ -1842,7 +1893,8 @@ shared_ptr<Expression> Analyzer::checkAndTryCasting(shared_ptr<Expression> sourc
     } else if (sourceExpression->getKind() == ExpressionKind::BLOCK) {
         sourceExpression->valueType = targetType;
         shared_ptr<ExpressionBlock> expressionBlock = dynamic_pointer_cast<ExpressionBlock>(sourceExpression);
-        expressionBlock->getResultStatementExpression()->expression = checkAndTryCasting(expressionBlock->getResultStatementExpression()->getExpression(), targetType, returnType);
+        expressionBlock->getResultStatementExpression()->expression =
+            checkAndTryCasting(expressionBlock->getResultStatementExpression()->getExpression(), targetType, returnType);
         return expressionBlock;
     }
 
@@ -1868,24 +1920,16 @@ shared_ptr<Expression> Analyzer::checkAndTryCasting(shared_ptr<Expression> sourc
         sourceExpression = checkAndTryCasting(sourceExpression, valueTypeBoxed->getBoxedValueType(), returnType);
 
         targetExpression = make_shared<ExpressionChained>(
-            vector<shared_ptr<Expression>>(
-                {
-                    sourceExpression,
-                    make_shared<ExpressionCast>(valueTypeBoxed, false, sourceExpression->getLocation())
-                }
-            ),
+            vector<shared_ptr<Expression>>({sourceExpression,
+                                            make_shared<ExpressionCast>(valueTypeBoxed, false, sourceExpression->getLocation())}),
             sourceExpression->getLocation()
         );
 
         targetExpression->valueType = valueTypeBoxed;
     } else {
         targetExpression = make_shared<ExpressionChained>(
-            vector<shared_ptr<Expression>>(
-                {
-                    sourceExpression,
-                    make_shared<ExpressionCast>(targetType, false, sourceExpression->getLocation())
-                }
-            ),
+            vector<shared_ptr<Expression>>({sourceExpression,
+                                            make_shared<ExpressionCast>(targetType, false, sourceExpression->getLocation())}),
             sourceExpression->getLocation()
         );
 
@@ -1926,7 +1970,7 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
                     return canImplicitCast(sourceType, targetType->toBoxed()->getBoxedValueType());
 
                 default:
-                    return false;   
+                    return false;
             }
             break;
         }
@@ -1949,7 +1993,7 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
                     return canImplicitCast(sourceType, targetType->toBoxed()->getBoxedValueType());
 
                 default:
-                    return false;   
+                    return false;
             }
             break;
         }
@@ -1966,7 +2010,7 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
                     return canImplicitCast(sourceType, targetType->toBoxed()->getBoxedValueType());
 
                 default:
-                    return false;   
+                    return false;
             }
             break;
         }
@@ -2048,7 +2092,7 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
 
                 case ValueTypeKind::A:
                     return true;
-                
+
                 case ValueTypeKind::BOXED:
                     return canImplicitCast(sourceType, targetType->toBoxed()->getBoxedValueType());
 
@@ -2261,7 +2305,8 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
                 // From COMPOSITE to DATA
                 case ValueTypeKind::DATA: {
                     // source sount has to be equal or less than the target (if we can compare them)
-                    if (shared_ptr<ExpressionLiteral> targetCountLiteral = dynamic_pointer_cast<ExpressionLiteral>(targetType->toData()->getCountExpression())) {
+                    if (shared_ptr<ExpressionLiteral> targetCountLiteral =
+                            dynamic_pointer_cast<ExpressionLiteral>(targetType->toData()->getCountExpression())) {
                         int sourceCount = (sourceType->toComposite()->getElementValueTypes().size());
                         if (sourceCount > targetCountLiteral->getUIntValue())
                             return false;
@@ -2281,7 +2326,8 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
                     shared_ptr<ValueTypeBlob> targetValueTypeBlob = targetType->toBlob();
 
                     // get target non-function field types
-                    optional<vector<shared_ptr<ValueType>>> oTargetFieldValueTypes = scope->blobScope->getVariableFieldValueTypes(targetValueTypeBlob->getSymbolName());
+                    optional<vector<shared_ptr<ValueType>>> oTargetFieldValueTypes =
+                        scope->blobScope->getVariableFieldValueTypes(targetValueTypeBlob->getSymbolName());
                     if (!oTargetFieldValueTypes)
                         return false;
 
@@ -2291,13 +2337,18 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
 
                     // check that each entry in composite can be cast to member in blob
                     if (!scope->level([&]() -> bool {
-                        scope->boxedScope->registerNamedValueTypesMap(*targetValueTypeBlob->getNamedValueTypeKeys(), targetValueTypeBlob->getNamedValueTypes());
-                        for (int i=0; i<(*oTargetFieldValueTypes).size(); i++) {
-                            if (!canImplicitCast(sourceElementValueTypes.at(i), (*oTargetFieldValueTypes).at(i)))
-                                return false;
-                        }
-                        return true;
-                    })) { return false; }
+                            scope->boxedScope->registerNamedValueTypesMap(
+                                *targetValueTypeBlob->getNamedValueTypeKeys(),
+                                targetValueTypeBlob->getNamedValueTypes()
+                            );
+                            for (int i = 0; i < (*oTargetFieldValueTypes).size(); i++) {
+                                if (!canImplicitCast(sourceElementValueTypes.at(i), (*oTargetFieldValueTypes).at(i)))
+                                    return false;
+                            }
+                            return true;
+                        })) {
+                        return false;
+                    }
 
                     return true;
                 }
@@ -2338,12 +2389,13 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
                         return false;
 
                     // Check if the blob type conforms to the target proto
-                    optional<vector<shared_ptr<SymbolName>>> oConformingProtoSymbolNames = scope->blobScope->getConformingProtoSymbolNames(pointeeValueType->toBlob()->getSymbolName());
+                    optional<vector<shared_ptr<SymbolName>>> oConformingProtoSymbolNames =
+                        scope->blobScope->getConformingProtoSymbolNames(pointeeValueType->toBlob()->getSymbolName());
                     if (!oConformingProtoSymbolNames)
                         return false;
-                    
+
                     for (shared_ptr<SymbolName> conformingProtoSymbolName : *oConformingProtoSymbolNames) {
-                        if(targetProtoSymbolName->isEqual(conformingProtoSymbolName))
+                        if (targetProtoSymbolName->isEqual(conformingProtoSymbolName))
                             return true;
                     }
 
@@ -2359,28 +2411,28 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
         // From BOXED
         case ValueTypeKind::BOXED: {
             switch (targetType->getKind()) {
-                // TODO: Having automatic unboxing cast would be nice
-                /*
-                case ValueTypeKind::UINT:
-                case ValueTypeKind::U8:
-                case ValueTypeKind::U16:
-                case ValueTypeKind::U32:
-                case ValueTypeKind::U64:
+                    // TODO: Having automatic unboxing cast would be nice
+                    /*
+                    case ValueTypeKind::UINT:
+                    case ValueTypeKind::U8:
+                    case ValueTypeKind::U16:
+                    case ValueTypeKind::U32:
+                    case ValueTypeKind::U64:
 
-                case ValueTypeKind::SINT:
-                case ValueTypeKind::S8:
-                case ValueTypeKind::S16:
-                case ValueTypeKind::S32:
-                case ValueTypeKind::S64:
+                    case ValueTypeKind::SINT:
+                    case ValueTypeKind::S8:
+                    case ValueTypeKind::S16:
+                    case ValueTypeKind::S32:
+                    case ValueTypeKind::S64:
 
-                case ValueTypeKind::FLOAT:
-                case ValueTypeKind::F32:
-                case ValueTypeKind::F64:
+                    case ValueTypeKind::FLOAT:
+                    case ValueTypeKind::F32:
+                    case ValueTypeKind::F64:
 
-                case ValueTypeKind::A:
-                case ValueTypeKind::PTR:
-                    return canCast(sourceType->getSubType(), targetType);
-                */
+                    case ValueTypeKind::A:
+                    case ValueTypeKind::PTR:
+                        return canCast(sourceType->getSubType(), targetType);
+                    */
 
                 default:
                     return false;
@@ -2395,7 +2447,7 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
                     return sourceType->isEqual(targetType);
 
                 // From ENUM_FIELD to ENUM
-                case ValueTypeKind::ENUM: {                    
+                case ValueTypeKind::ENUM: {
                     shared_ptr<ValueTypeEnumField> sourceValueTypeEnumField = sourceType->toEnumField();
                     shared_ptr<ValueTypeEnum> targetValueTypeEnum = targetType->toEnum();
 
@@ -2408,7 +2460,7 @@ bool Analyzer::canImplicitCast(shared_ptr<ValueType> sourceType, shared_ptr<Valu
                         return false;
 
                     // Are the named value types identical?
-                    for (int i=0; i<sourceValueTypeEnumField->getNamedValueTypes().size(); i++) {
+                    for (int i = 0; i < sourceValueTypeEnumField->getNamedValueTypes().size(); i++) {
                         shared_ptr<ValueType> sourceNamedValueType = sourceValueTypeEnumField->getNamedValueTypes().at(i);
                         shared_ptr<ValueType> targetNamedValueType = targetValueTypeEnum->getNamedValueTypes().at(i);
                         if (!sourceNamedValueType->isEqual(targetNamedValueType))
@@ -2434,34 +2486,30 @@ std::shared_ptr<ValueType> Analyzer::commonImplicitCastValueType(std::vector<std
         return ValueTypeSimple::NONE;
 
     shared_ptr<ValueType> targetValueType = valueTypes.at(0);
-    for (int i=1; i<valueTypes.size(); i++) {
+    for (int i = 1; i < valueTypes.size(); i++) {
         // are they the same?
         if (targetValueType->isEqual(valueTypes.at(i))) {
             // don't do anything for identical types
             continue;
-        // can we cast one way?
+            // can we cast one way?
         } else if (canImplicitCast(valueTypes.at(i), targetValueType)) {
             // keep the current target
             continue;
-        // can we cast the other way?
+            // can we cast the other way?
         } else if (canImplicitCast(targetValueType, valueTypes.at(i))) {
             // switch to a new target type
             targetValueType = valueTypes.at(i);
             continue;
-        // should we cast to data of unspecified size?
+            // should we cast to data of unspecified size?
         } else if (targetValueType->isData() && valueTypes.at(i)->isComposite()) {
             vector<shared_ptr<ValueType>> sourceElementValueTypes = valueTypes.at(i)->toComposite()->getElementValueTypes();
             for (shared_ptr<ValueType> sourceElementValueType : sourceElementValueTypes) {
                 if (!canImplicitCast(sourceElementValueType, targetValueType->toData()->getElementValueType()))
                     return ValueTypeSimple::NONE;
             }
-            targetValueType = make_shared<ValueTypeData>(
-                targetValueType->toData()->getElementValueType(),
-                nullptr,
-                nullptr
-            );
+            targetValueType = make_shared<ValueTypeData>(targetValueType->toData()->getElementValueType(), nullptr, nullptr);
             continue;
-        // can we upcast enum fields?
+            // can we upcast enum fields?
         } else if (targetValueType->isEnumField() && valueTypes.at(i)->isEnumField()) {
             shared_ptr<ValueTypeEnum> valueTypeEnumA = targetValueType->toEnumField()->getEnumValueType();
             shared_ptr<ValueTypeEnum> valueTypeEnumB = valueTypes.at(i)->toEnumField()->getEnumValueType();
@@ -2490,7 +2538,7 @@ shared_ptr<ValueType> Analyzer::typeForCheckedValueType(shared_ptr<ValueType> va
 
     switch (valueType->getKind()) {
         case ValueTypeKind::BLOB:
-           return typeForCheckedValueType(valueType->toBlob());
+            return typeForCheckedValueType(valueType->toBlob());
         case ValueTypeKind::BOXED:
             return typeForCheckedValueType(valueType->toBoxed());
         case ValueTypeKind::DATA:
@@ -2533,13 +2581,13 @@ shared_ptr<ValueType> Analyzer::typeForCheckedValueType(shared_ptr<ValueTypeBoxe
     // Skip if already resolved
     if (valueTypeBoxed->getBoxedValueType() != nullptr)
         return valueTypeBoxed;
-    
+
     // Otherwise try getting value type from the provided scope
     if (!valueTypeBoxed->getNamedValueTypeKey()) {
         markErrorInvalidType(valueTypeBoxed->getLocation(), valueTypeBoxed, nullptr);
         return nullptr;
     }
-    
+
     // Try resolving named value type key (ignore failures, since it may be a blob field)
     shared_ptr<ValueType> valueType = scope->boxedScope->getNamedValueType(*valueTypeBoxed->getNamedValueTypeKey());
     shared_ptr<ValueTypeBoxed> clonedValueTypeBoxed = dynamic_pointer_cast<ValueTypeBoxed>(valueTypeBoxed->clone());
@@ -2630,10 +2678,10 @@ shared_ptr<ValueType> Analyzer::typeForCheckedValueType(shared_ptr<ValueTypeFun>
     for (shared_ptr<ValueType> argumentValueType : valueTypeFun->getArgumentValueTypes()) {
         shared_ptr<ValueType> checkedArgumentValueType = typeForCheckedValueType(argumentValueType, true);
         if (checkedArgumentValueType == nullptr)
-        return nullptr;
+            return nullptr;
         checkedArgumentValueTypes.push_back(checkedArgumentValueType);
     }
-    
+
     shared_ptr<ValueType> checkedReturnValueType = typeForCheckedValueType(valueTypeFun->getReturnValueType(), true);
     if (checkedReturnValueType == nullptr)
         return nullptr;
@@ -2651,8 +2699,9 @@ shared_ptr<ValueType> Analyzer::typeForCheckedValueType(shared_ptr<ValueTypePtr>
 void Analyzer::checkPattern(std::shared_ptr<Pattern> pattern, std::shared_ptr<ValueType> switchValueType) {
     pattern->getValueType()->setModuleName(module->getName());
     shared_ptr<ValueTypeEnum> switchEnumValueType = switchValueType->toEnum();
-    shared_ptr<ValueTypeEnumField> patternEnumFieldValueType =  pattern->getValueType()->toEnumField();
-    if (switchEnumValueType == nullptr || patternEnumFieldValueType == nullptr || !canImplicitCast(patternEnumFieldValueType, switchValueType)) {
+    shared_ptr<ValueTypeEnumField> patternEnumFieldValueType = pattern->getValueType()->toEnumField();
+    if (switchEnumValueType == nullptr || patternEnumFieldValueType == nullptr ||
+        !canImplicitCast(patternEnumFieldValueType, switchValueType)) {
         markErrorInvalidPattern(pattern->getLocation(), pattern);
         return;
     }
@@ -2673,7 +2722,7 @@ void Analyzer::markErrorInvalidArgumentsCount(shared_ptr<Location> location, int
     errors.push_back(Error::error(location, message));
 }
 
- void Analyzer::markErrorInvalidBuiltIn(shared_ptr<Location> location, const string &builtInName, shared_ptr<ValueType> type) {
+void Analyzer::markErrorInvalidBuiltIn(shared_ptr<Location> location, const string &builtInName, shared_ptr<ValueType> type) {
     string message = format("Invalid built-in \"{}\" on type {}", builtInName, Logger::toString(type));
     errors.push_back(Error::error(location, message));
 }
@@ -2692,12 +2741,26 @@ void Analyzer::markErrorInvalidName(shared_ptr<Location> location, const string 
     errors.push_back(Error::error(location, message));
 }
 
-void Analyzer::markErrorInvalidOperationBinary(shared_ptr<Location> location, ExpressionBinaryOperation operation, shared_ptr<ValueType> firstType, shared_ptr<ValueType> secondType) {
-    string message = format("Invalid binary operation {} for types {} and {}", Logger::toString(operation), Logger::toString(firstType), Logger::toString(secondType));
+void Analyzer::markErrorInvalidOperationBinary(
+    shared_ptr<Location> location,
+    ExpressionBinaryOperation operation,
+    shared_ptr<ValueType> firstType,
+    shared_ptr<ValueType> secondType
+) {
+    string message = format(
+        "Invalid binary operation {} for types {} and {}",
+        Logger::toString(operation),
+        Logger::toString(firstType),
+        Logger::toString(secondType)
+    );
     errors.push_back(Error::error(location, message));
 }
 
-void Analyzer::markErrorInvalidOperationUnary(shared_ptr<Location> location, ExpressionUnaryOperation operation, shared_ptr<ValueType> type) {
+void Analyzer::markErrorInvalidOperationUnary(
+    shared_ptr<Location> location,
+    ExpressionUnaryOperation operation,
+    shared_ptr<ValueType> type
+) {
     string message = format("Invalid unary operation {} for type {}", Logger::toString(operation), Logger::toString(type));
     errors.push_back(Error::error(location, message));
 }
@@ -2707,7 +2770,11 @@ void Analyzer::markErrorInvalidPattern(std::shared_ptr<Location> location, std::
     errors.push_back(Error::error(location, message));
 }
 
-void Analyzer::markErrorInvalidRegistration(std::shared_ptr<Location> location, const std::string &identifier, AnalyzerScopeRegisterResult registerResult) {
+void Analyzer::markErrorInvalidRegistration(
+    std::shared_ptr<Location> location,
+    const std::string &identifier,
+    AnalyzerScopeRegisterResult registerResult
+) {
     string message = "{INVALID STATE}";
 
     if (registerResult == AnalyzerScopeRegisterResult::FAILURE_ALREAD_DEFINED) {

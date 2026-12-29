@@ -4,20 +4,20 @@
     #include <csignal>
     #include <cstdlib>
     #include <execinfo.h>
-    #include <unistd.h>
     #include <iostream>
+    #include <unistd.h>
 
-    using namespace std;
+using namespace std;
 
-    void crashHandler(int signal) {
-        void *frames[64];
-        int framesCount = backtrace(frames, 64);
+void crashHandler(int signal) {
+    void *frames[64];
+    int framesCount = backtrace(frames, 64);
 
-        cerr << endl << "☠️ Crashed with signal " << signal << ":" << endl;
-        backtrace_symbols_fd(frames, framesCount, STDERR_FILENO);
+    cerr << endl << "☠️ Crashed with signal " << signal << ":" << endl;
+    backtrace_symbols_fd(frames, framesCount, STDERR_FILENO);
 
-        exit(1);
-    }
+    exit(1);
+}
 #endif
 
 void unix_support_init() {

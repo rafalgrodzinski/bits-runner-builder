@@ -4,14 +4,8 @@ using namespace std;
 
 // MARK: - Public
 
-ValueTypeEnum::ValueTypeEnum(
-    const string &name,
-    const vector<shared_ptr<ValueType>> &namedValueTypes,
-    shared_ptr<Location> location
-):
-ValueType(ValueTypeKind::ENUM, location),
-symbolName(make_shared<SymbolName>(name)),
-namedValueTypes(namedValueTypes) { }
+ValueTypeEnum::ValueTypeEnum(const string &name, const vector<shared_ptr<ValueType>> &namedValueTypes, shared_ptr<Location> location):
+ValueType(ValueTypeKind::ENUM, location), symbolName(make_shared<SymbolName>(name)), namedValueTypes(namedValueTypes) { }
 
 shared_ptr<SymbolName> ValueTypeEnum::getSymbolName() const {
     return symbolName;

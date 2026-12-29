@@ -14,7 +14,10 @@ enum class DependencyNodeVisitStatus {
 
 class DependencyNode {
 public:
-    static std::shared_ptr<DependencyNode> dependencyNode(std::shared_ptr<ValueType>, std::vector<std::shared_ptr<DependencyNode>> childDependencyNodes);
+    static std::shared_ptr<DependencyNode> dependencyNode(
+        std::shared_ptr<ValueType>,
+        std::vector<std::shared_ptr<DependencyNode>> childDependencyNodes
+    );
     static void resetCache();
 
     DependencyNode(std::shared_ptr<ValueType>, std::vector<std::shared_ptr<DependencyNode>> childDependencyNodes);

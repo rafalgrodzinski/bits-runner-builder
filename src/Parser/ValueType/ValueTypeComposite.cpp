@@ -9,9 +9,7 @@ ValueTypeComposite::ValueTypeComposite(
     shared_ptr<Expression> countExpression,
     shared_ptr<Location> location
 ):
-ValueType(ValueTypeKind::COMPOSITE, location),
-elementValueTypes(elementValueTypes),
-countExpression(countExpression) { }
+ValueType(ValueTypeKind::COMPOSITE, location), elementValueTypes(elementValueTypes), countExpression(countExpression) { }
 
 vector<shared_ptr<ValueType>> ValueTypeComposite::getElementValueTypes() const {
     return elementValueTypes;

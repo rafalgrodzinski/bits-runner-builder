@@ -63,12 +63,12 @@ using namespace std;
 /// Public ///
 
 void Logger::print(const vector<shared_ptr<Token>> &tokens) {
-        for (int i=0; i<tokens.size(); i++) {
-            cout << i << "|" << toString(tokens.at(i));
-            if (i < tokens.size() - 1)
-                cout << "  ";
-        }
-        cout << endl;
+    for (int i = 0; i < tokens.size(); i++) {
+        cout << i << "|" << toString(tokens.at(i));
+        if (i < tokens.size() - 1)
+            cout << "  ";
+    }
+    cout << endl;
 }
 
 void Logger::print(shared_ptr<Module> module) {
@@ -78,12 +78,12 @@ void Logger::print(shared_ptr<Module> module) {
     vector<IndentKind> indents = {IndentKind::ROOT};
 
     // statements
-    indents.at(indents.size()-1) = IndentKind::NODE_LAST;
+    indents.at(indents.size() - 1) = IndentKind::NODE_LAST;
     text += formattedLine("BODY", indents);
-    indents.at(indents.size()-1) = IndentKind::EMPTY;
+    indents.at(indents.size() - 1) = IndentKind::EMPTY;
 
     vector<shared_ptr<Statement>> bodyStatements = module->getStatements();
-    for (int i=0; i<bodyStatements.size(); i++) {
+    for (int i = 0; i < bodyStatements.size(); i++) {
         vector<IndentKind> currentIndents = indents;
         if (i < bodyStatements.size() - 1)
             currentIndents.push_back(IndentKind::NODE);
@@ -108,7 +108,7 @@ void Logger::printExportedHeaderStatements(const map<string, vector<shared_ptr<S
         text += format("EXPORTED STATEMENTS `{}`:\n", statementsMapEntry.first);
 
         int statementsCount = statementsMapEntry.second.size();
-        for (int i=0; i<statementsCount; i++) {
+        for (int i = 0; i < statementsCount; i++) {
             vector<IndentKind> currentIndents = {IndentKind::ROOT};
             if (i < statementsCount - 1)
                 currentIndents.push_back(IndentKind::NODE);
@@ -145,7 +145,7 @@ void Logger::print(shared_ptr<Error> error) {
                 message = format(
                     "🔥 In {}: Expected parsee {} but found {} instead",
                     toString(token->getLocation()),
-                    toString((*expectedParsee)), 
+                    toString((*expectedParsee)),
                     toString(token)
                 );
             } else if (expectedTokenKind) {
@@ -156,11 +156,7 @@ void Logger::print(shared_ptr<Error> error) {
                     toString(token)
                 );
             } else {
-                message = format(
-                    "🔥 In {}: Unexpected token {} found",
-                    toString(token->getLocation()),
-                    toString(token)
-                );
+                message = format("🔥 In {}: Unexpected token {} found", toString(token->getLocation()), toString(token));
             }
             if (errorMessage)
                 message += format(". {}", *errorMessage);
@@ -220,7 +216,7 @@ string Logger::toString(shared_ptr<ValueType> valueType) {
             break;
         }
         case ValueTypeKind::ENUM_FIELD: {
-            text =  toString(dynamic_pointer_cast<ValueTypeEnumField>(valueType));
+            text = toString(dynamic_pointer_cast<ValueTypeEnumField>(valueType));
             break;
         }
         case ValueTypeKind::PROTO: {
@@ -336,7 +332,7 @@ string Logger::toString(shared_ptr<Token> token) {
             return "&";
         case TokenKind::BIT_NOT:
             return "~";
-        
+
         case TokenKind::EQUAL:
             return "=";
         case TokenKind::NOT_EQUAL:
@@ -370,8 +366,8 @@ string Logger::toString(shared_ptr<Token> token) {
             return "::";
         case TokenKind::SEMICOLON:
             return ";";
-            case TokenKind::DOUBLE_ARROW:
-                return "↔︎";
+        case TokenKind::DOUBLE_ARROW:
+            return "↔︎";
         case TokenKind::LEFT_ARROW:
             return "←";
         case TokenKind::RIGHT_ARROW:
@@ -429,7 +425,7 @@ string Logger::toString(shared_ptr<Token> token) {
             return "ELSE";
         case TokenKind::MATCH:
             return "MATCH";
-        
+
         case TokenKind::M_MODULE:
             return "@MODULE";
         case TokenKind::M_IMPORT:
@@ -518,7 +514,7 @@ string Logger::toString(shared_ptr<StatementBlob> statement, vector<IndentKind> 
     // named type keys
     if (!statement->getNamedTypeKeys().empty()) {
         line += "<";
-        for (int i=0; i<statement->getNamedTypeKeys().size(); i++) {
+        for (int i = 0; i < statement->getNamedTypeKeys().size(); i++) {
             if (i > 0)
                 line += ", ";
             line += format("`{}`", statement->getNamedTypeKeys().at(i));
@@ -528,7 +524,7 @@ string Logger::toString(shared_ptr<StatementBlob> statement, vector<IndentKind> 
     // proto
     if (!statement->getProtoSymbolNames().empty()) {
         line += "(";
-        for (int i=0; i<statement->getProtoSymbolNames().size(); i++) {
+        for (int i = 0; i < statement->getProtoSymbolNames().size(); i++) {
             if (i > 0)
                 line += ", ";
             line += format("`{}`", statement->getProtoSymbolNames().at(i)->getGlobalName());
@@ -545,7 +541,7 @@ string Logger::toString(shared_ptr<StatementBlob> statement, vector<IndentKind> 
     int statementFunctionsCount = statement->getStatementFunctions().size();
 
     // member variables
-    for (int i=0; i<statementVariableDeclarationsCount; i++) {
+    for (int i = 0; i < statementVariableDeclarationsCount; i++) {
         vector<IndentKind> currentIndents = indents;
         if (i < statementFunctionsCount - 1 || statementFunctionsCount > 0)
             currentIndents.push_back(IndentKind::NODE);
@@ -556,13 +552,13 @@ string Logger::toString(shared_ptr<StatementBlob> statement, vector<IndentKind> 
     }
 
     // member functions
-    for (int i=0; i<statementFunctionsCount; i++) {
+    for (int i = 0; i < statementFunctionsCount; i++) {
         vector<IndentKind> currentIndents = indents;
         if (i < statementFunctionsCount - 1)
             currentIndents.push_back(IndentKind::NODE);
         else
             currentIndents.push_back(IndentKind::NODE_LAST);
-        
+
         text += toString(statement->getStatementFunctions().at(i), currentIndents);
     }
 
@@ -570,7 +566,7 @@ string Logger::toString(shared_ptr<StatementBlob> statement, vector<IndentKind> 
 }
 
 string Logger::toString(shared_ptr<StatementBlobDeclaration> statement, vector<IndentKind> indents) {
-    string line = format ("BLOB DECL `{}`", statement->getSymbolName()->getGlobalName());
+    string line = format("BLOB DECL `{}`", statement->getSymbolName()->getGlobalName());
     return formattedLine(line, indents);
 }
 
@@ -578,7 +574,7 @@ string Logger::toString(shared_ptr<StatementBlock> statement, vector<IndentKind>
     string text;
 
     int statementsCount = statement->getStatements().size();
-    for (int i=0; i<statementsCount; i++) {
+    for (int i = 0; i < statementsCount; i++) {
         vector<IndentKind> currentIndents = indents;
         if (i < statementsCount - 1)
             currentIndents.push_back(IndentKind::NODE);
@@ -602,7 +598,7 @@ string Logger::toString(shared_ptr<StatementEnum> statement, vector<IndentKind> 
 
     // fields
     int fieldsCount = statement->getFields().size();
-    for (int i=0; i<fieldsCount; i++) {
+    for (int i = 0; i < fieldsCount; i++) {
         vector<IndentKind> currentIndents = indents;
         if (i < fieldsCount - 1)
             currentIndents.push_back(IndentKind::NODE);
@@ -628,7 +624,7 @@ std::string Logger::toString(std::shared_ptr<StatementExchange> statementExchang
 }
 
 string Logger::toString(shared_ptr<StatementExpression> statement, vector<IndentKind> indents) {
-    return toString(statement->getExpression(), indents, false); 
+    return toString(statement->getExpression(), indents, false);
 }
 
 string Logger::toString(shared_ptr<StatementFunction> statement, vector<IndentKind> indents) {
@@ -636,7 +632,12 @@ string Logger::toString(shared_ptr<StatementFunction> statement, vector<IndentKi
     string line;
 
     // name
-    line = format("{}FUN `{}` → {}", (statement->getIsVisibleOutside() ? "@ " : ""), statement->getGlobalName(), toString(statement->getReturnValueType()));
+    line = format(
+        "{}FUN `{}` → {}",
+        (statement->getIsVisibleOutside() ? "@ " : ""),
+        statement->getGlobalName(),
+        toString(statement->getReturnValueType())
+    );
     if (!statement->getArguments().empty())
         line += ":";
     text += formattedLine(line, indents);
@@ -738,7 +739,7 @@ string Logger::toString(shared_ptr<StatementProto> statement, vector<IndentKind>
     int statementFunctionsCount = statement->getStatementFunctionDeclarations().size();
 
     // member variables
-    for (int i=0; i<variablestatementsCount; i++) {
+    for (int i = 0; i < variablestatementsCount; i++) {
         vector<IndentKind> currentIndents = indents;
         if (i < statementFunctionsCount - 1 || statementFunctionsCount > 0)
             currentIndents.push_back(IndentKind::NODE);
@@ -749,13 +750,13 @@ string Logger::toString(shared_ptr<StatementProto> statement, vector<IndentKind>
     }
 
     // member functions
-    for (int i=0; i<statementFunctionsCount; i++) {
+    for (int i = 0; i < statementFunctionsCount; i++) {
         vector<IndentKind> currentIndents = indents;
         if (i < statementFunctionsCount - 1)
             currentIndents.push_back(IndentKind::NODE);
         else
             currentIndents.push_back(IndentKind::NODE_LAST);
-        
+
         text += toString(statement->getStatementFunctionDeclarations().at(i), currentIndents);
     }
 
@@ -763,7 +764,7 @@ string Logger::toString(shared_ptr<StatementProto> statement, vector<IndentKind>
 }
 
 string Logger::toString(shared_ptr<StatementProtoDeclaration> statement, vector<IndentKind> indents) {
-    string line = format ("PROTO DECL `{}`", statement->getSymbolName()->getGlobalName());
+    string line = format("PROTO DECL `{}`", statement->getSymbolName()->getGlobalName());
     return formattedLine(line, indents);
 }
 
@@ -794,7 +795,7 @@ string Logger::toString(shared_ptr<StatementRawFunction> statement, vector<Inden
         sourceLines.push_back(sourceLine);
     }
 
-    for (int i=0; i<sourceLines.size(); i++) {
+    for (int i = 0; i < sourceLines.size(); i++) {
         vector<IndentKind> currentIndents = indents;
         if (i < sourceLines.size() - 1)
             currentIndents.push_back(IndentKind::NODE);
@@ -813,11 +814,8 @@ string Logger::toString(shared_ptr<StatementRepeat> statement, vector<IndentKind
 
     // name
     line = "REP";
-    if (
-        statement->getInitStatement() != nullptr
-        || statement->getPreConditionExpression() != nullptr
-        || statement->getPostConditionExpression() != nullptr
-        || statement->getPostStatement() != nullptr) {
+    if (statement->getInitStatement() != nullptr || statement->getPreConditionExpression() != nullptr ||
+        statement->getPostConditionExpression() != nullptr || statement->getPostStatement() != nullptr) {
         line += ":";
     }
     text += formattedLine(line, indents);
@@ -837,7 +835,7 @@ string Logger::toString(shared_ptr<StatementRepeat> statement, vector<IndentKind
         text += toString(statement->getPostConditionExpression(), indents, false);
 
     // post-statement
-        if (statement->getPostStatement() != nullptr)
+    if (statement->getPostStatement() != nullptr)
         text += toString(statement->getPostStatement(), indents);
 
     // body
@@ -853,7 +851,7 @@ string Logger::toString(shared_ptr<StatementReturn> statement, vector<IndentKind
     // name
     line = "RET";
     if (statement->getExpression() != nullptr)
-    line += ":";
+        line += ":";
     text += formattedLine(line, indents);
 
     // expression
@@ -870,7 +868,12 @@ string Logger::toString(shared_ptr<StatementVariable> statement, vector<IndentKi
     string line;
 
     // name
-    line = format("{}VAR `{}` {}", (statement->getIsVisibleOutside() ? "@ " : ""), statement->getGlobalIdentifier(), toString(statement->getValueType()));
+    line = format(
+        "{}VAR `{}` {}",
+        (statement->getIsVisibleOutside() ? "@ " : ""),
+        statement->getGlobalIdentifier(),
+        toString(statement->getValueType())
+    );
     if (statement->getExpression() != nullptr)
         line += ":";
     text += formattedLine(line, indents);
@@ -1017,7 +1020,7 @@ string Logger::toString(shared_ptr<ExpressionBlock> expression, vector<IndentKin
         text += toString(statement, indents);
     }
 
-    indents.at(indents.size()-1) = IndentKind::NODE_LAST;
+    indents.at(indents.size() - 1) = IndentKind::NODE_LAST;
     text += toString(expression->getResultStatementExpression(), indents);
 
     return text;
@@ -1040,9 +1043,9 @@ string Logger::toString(shared_ptr<ExpressionCall> expression, vector<IndentKind
     } else {
         text = format("`{}`(", expression->getGlobalName());
         int expressionsCount = expression->getArgumentExpressions().size();
-        for (int i=0; i<expressionsCount; i++) {
+        for (int i = 0; i < expressionsCount; i++) {
             text += toString(expression->getArgumentExpressions().at(i), indents, true);
-            if (i < expressionsCount-1)
+            if (i < expressionsCount - 1)
                 text += ", ";
         }
         text += ")";
@@ -1061,14 +1064,14 @@ string Logger::toString(shared_ptr<ExpressionChained> expression, vector<IndentK
     string line;
 
     int expressionsCount = expression->getChainExpressions().size();
-    for (int i=0; i<expressionsCount; i++) {
+    for (int i = 0; i < expressionsCount; i++) {
         line += toString(expression->getChainExpressions().at(i), indents, true);
 
-        // Need to remove the last new line if present (for example block adds it) 
+        // Need to remove the last new line if present (for example block adds it)
         if (line.at(line.length() - 1) == '\n')
             line = line.substr(0, line.length() - 1);
 
-        if (i < expressionsCount-1)
+        if (i < expressionsCount - 1)
             line += ".";
     }
 
@@ -1080,9 +1083,9 @@ string Logger::toString(shared_ptr<ExpressionCompositeLiteral> expression, vecto
 
     int expressionsCount = expression->getExpressions().size();
     line += "{ ";
-    for (int i=0; i<expressionsCount; i++) {
+    for (int i = 0; i < expressionsCount; i++) {
         line += toString(expression->getExpressions().at(i), indents, true);
-        if (i < expressionsCount-1)
+        if (i < expressionsCount - 1)
             line += ",";
         line += " ";
     }
@@ -1107,8 +1110,8 @@ string Logger::toString(shared_ptr<ExpressionIfElse> expression, vector<IndentKi
     // Only the initial IF is inline
     if (isInline)
         text += "\n";
-    
-    //condition
+
+    // condition
     indents = adjustedLastIndent(indents);
     text += toString(expression->getConditionExpression(), indents, false);
 
@@ -1124,7 +1127,7 @@ string Logger::toString(shared_ptr<ExpressionIfElse> expression, vector<IndentKi
 
     // else
     if (expression->getElseExpression() != nullptr) {
-        indents.at(indents.size()-1) = IndentKind::NODE_LAST;
+        indents.at(indents.size() - 1) = IndentKind::NODE_LAST;
         text += formattedLine("ELSE", indents);
         indents = adjustedLastIndent(indents);
         // expression blocks add node_last themselves
@@ -1167,14 +1170,14 @@ string Logger::toString(shared_ptr<ExpressionMatch> expression, vector<IndentKin
     // Only the initial MATCH is inline
     if (isInline)
         text += "\n";
-    
+
     // switch
     indents = adjustedLastIndent(indents);
     text += toString(expression->getSwitchExpression(), indents, false);
 
     // cases
     vector<pair<shared_ptr<Pattern>, shared_ptr<Expression>>> casePairs = expression->getCasePairs();
-    for (int i=0; i<casePairs.size(); i++) {
+    for (int i = 0; i < casePairs.size(); i++) {
         bool isLast = i == casePairs.size() - 1 && expression->getElseExpression() == nullptr;
         if (isLast) {
             indents.push_back(IndentKind::NODE_LAST);
@@ -1185,15 +1188,15 @@ string Logger::toString(shared_ptr<ExpressionMatch> expression, vector<IndentKin
         text += formattedLine(toString(casePairs.at(i).first), indents);
         // case expression
         if (isLast) {
-            indents.at(indents.size()-1) = IndentKind::EMPTY;
+            indents.at(indents.size() - 1) = IndentKind::EMPTY;
         } else {
-            indents.at(indents.size()-1) = IndentKind::BRANCH;
+            indents.at(indents.size() - 1) = IndentKind::BRANCH;
         }
         text += toString(casePairs.at(i).second, indents, false);
 
         indents.pop_back();
     }
-    
+
     // else
     if (expression->getElseExpression() != nullptr) {
         indents.push_back(IndentKind::NODE_LAST);
@@ -1204,7 +1207,7 @@ string Logger::toString(shared_ptr<ExpressionMatch> expression, vector<IndentKin
             indents.push_back(IndentKind::NODE_LAST);
         text += toString(expression->getElseExpression(), indents, false);
     } else if (!expression->getCasePairs().empty()) {
-        indents.at(indents.size()-1) = IndentKind::NODE_LAST;
+        indents.at(indents.size() - 1) = IndentKind::NODE_LAST;
     }
 
     // Need to remove the last new line, since the parent will add it
@@ -1247,10 +1250,15 @@ string Logger::toString(shared_ptr<ExpressionValue> expression, vector<IndentKin
         case ExpressionValueKind::BUILT_IN_VAL_DATA:
         case ExpressionValueKind::BUILT_IN_TAG:
             line = format("{}｢{}｣", expression->getIdentifier(), toString(expression->getValueType()));
-            break;    
+            break;
         case ExpressionValueKind::BUILT_IN_BIT:
         case ExpressionValueKind::DATA:
-            line = format("`{}`[{}]｢{}｣", expression->getIdentifier(), toString(expression->getIndexExpression(), indents, true), toString(expression->getValueType()));
+            line = format(
+                "`{}`[{}]｢{}｣",
+                expression->getIdentifier(),
+                toString(expression->getIndexExpression(), indents, true),
+                toString(expression->getValueType())
+            );
             break;
         case ExpressionValueKind::FUN:
             line = format("`{}`", expression->getIdentifier());
@@ -1312,7 +1320,11 @@ string Logger::toString(shared_ptr<ValueTypeData> valueTypeData) {
     string text;
 
     if (valueTypeData->getCountExpression() != nullptr) {
-        text = format("DATA<{}, {}>", toString(valueTypeData->getElementValueType()), toString(valueTypeData->getCountExpression(), {}, false));
+        text = format(
+            "DATA<{}, {}>",
+            toString(valueTypeData->getElementValueType()),
+            toString(valueTypeData->getCountExpression(), {}, false)
+        );
     } else {
         text = format("DATA<{}>", toString(valueTypeData->getElementValueType()));
     }
@@ -1345,7 +1357,7 @@ string Logger::toString(shared_ptr<ValueTypeFun> valueTypeFun) {
 
     // args
     vector<shared_ptr<ValueType>> argumentTypes = valueTypeFun->getArgumentValueTypes();
-    for (int i=0; i<argumentTypes.size(); i++) {
+    for (int i = 0; i < argumentTypes.size(); i++) {
         if (i > 0)
             text += ",";
         text += format(" {}", toString(argumentTypes.at(i)));
@@ -1481,7 +1493,7 @@ vector<IndentKind> Logger::adjustedLastIndent(vector<IndentKind> indents) {
 
     IndentKind newKind;
 
-    switch (indents.at(indents.size()-1)) {
+    switch (indents.at(indents.size() - 1)) {
         case IndentKind::EMPTY:
         case IndentKind::NODE_LAST:
             newKind = IndentKind::EMPTY;
@@ -1495,7 +1507,7 @@ vector<IndentKind> Logger::adjustedLastIndent(vector<IndentKind> indents) {
             break;
     }
 
-    indents.at(indents.size()-1) = newKind;
+    indents.at(indents.size() - 1) = newKind;
 
     return indents;
 }
@@ -1567,7 +1579,7 @@ string Logger::toString(TokenKind tokenKind) {
             return "&";
         case TokenKind::BIT_NOT:
             return "~";
-        
+
         case TokenKind::EQUAL:
             return "=";
         case TokenKind::NOT_EQUAL:
@@ -1601,8 +1613,8 @@ string Logger::toString(TokenKind tokenKind) {
             return "::";
         case TokenKind::SEMICOLON:
             return ";";
-            case TokenKind::DOUBLE_ARROW:
-                return "↔︎";
+        case TokenKind::DOUBLE_ARROW:
+            return "↔︎";
         case TokenKind::LEFT_ARROW:
             return "←";
         case TokenKind::RIGHT_ARROW:
