@@ -21,13 +21,13 @@ shared_ptr<ValueType> AnalyzerScopeBoxed::getNamedValueType(const string &namedV
     return nullptr;
 }
 
-void AnalyzerScopeBoxed::registerNamedValueTypesMap(const vector<string> &namedValueTypeKeys, const vector<shared_ptr<ValueType>> &namedValueTypes) {
+AnalyzerScopeRegisterResult AnalyzerScopeBoxed::registerNamedValueTypesMap(const vector<string> &namedValueTypeKeys, const vector<shared_ptr<ValueType>> &namedValueTypes) {
     if (namedValueTypes.empty())
-        return;
+        return AnalyzerScopeRegisterResult::SUCCES;
 
     for (int i=0; i<namedValueTypeKeys.size(); i++) {
         parent->scopeLevels.back().scopeLevelBoxed.namedValueTypesMap[namedValueTypeKeys[i]] = namedValueTypes[i];
     }
 
-    //return AnalyzerScopeRegisterResult::SUCCES;
+    return AnalyzerScopeRegisterResult::SUCCES;
 }

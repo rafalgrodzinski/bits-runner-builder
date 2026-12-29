@@ -1,8 +1,18 @@
+@import B 
+
 @ main fun
-    /* 
-    /* 
-    fdafs
-    */
-    */
-    kdfjasd
+    v1 blob<@B::Array, u32>
+    v2 blob<@B::Array, u32>
+
+    v1.push(4)
+    v1.push(8)
+    v1.push(16)
+    
+    v2.push(3)
+    v2.push(6)
+    v2.append(v1)
+
+    rep i u32, i < v2.getCount(), i <- i + 1
+        @B::StringForU32(v2.at(i).u32).println()
+    ;
 ;

@@ -16,6 +16,7 @@ public:
     std::shared_ptr<ValueType> getPointeeValueType() const;
     bool getIsVolatile() const;
 
+    void setLocation(std::shared_ptr<Location> location) override;
     void setModuleName(const std::string &moduleName) override;
     bool isEqual(std::shared_ptr<ValueType> other) const override;
     std::shared_ptr<ValueType> clone() const override;

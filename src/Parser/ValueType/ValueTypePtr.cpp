@@ -21,6 +21,14 @@ bool ValueTypePtr::getIsVolatile() const {
     return isVolatile;
 }
 
+void ValueTypePtr::setLocation(std::shared_ptr<Location> location) {
+    if (this->location == nullptr)
+        this->location = location;
+
+    if (this->pointeeValueType != nullptr)
+        this->pointeeValueType->setLocation(location);
+}
+
 void ValueTypePtr::setModuleName(const string &moduleName) {
     if (pointeeValueType != nullptr)
         pointeeValueType->setModuleName(moduleName);

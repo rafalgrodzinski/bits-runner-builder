@@ -55,7 +55,7 @@ public:
 
     ValueTypeKind getKind() const;
     std::shared_ptr<Location> getLocation() const;
-
+    
     bool isBlob() const;
     bool isBoxed() const;
     bool isComposite() const;
@@ -77,7 +77,7 @@ public:
     bool isAddress() const;
     bool isDataBool();
     bool isDataNumeric();
-
+    
     std::shared_ptr<ValueTypeBlob> toBlob();
     std::shared_ptr<ValueTypeBoxed> toBoxed();
     std::shared_ptr<ValueTypeComposite> toComposite();
@@ -88,14 +88,17 @@ public:
     std::shared_ptr<ValueTypeProto> toProto();
     std::shared_ptr<ValueTypePtr> toPtr();
     std::shared_ptr<ValueTypeSimple> toSimple();
-
+    
+    virtual void setLocation(std::shared_ptr<Location> location) { this->location = location; };
     virtual void setModuleName(const std::string &moduleName) { }
     virtual bool isEqual(std::shared_ptr<ValueType> other) const = 0;
     virtual std::shared_ptr<ValueType> clone() const = 0;
 
+protected:
+    std::shared_ptr<Location> location;
+
 private:
     ValueTypeKind kind;
-    std::shared_ptr<Location> location;
 };
 
 #endif

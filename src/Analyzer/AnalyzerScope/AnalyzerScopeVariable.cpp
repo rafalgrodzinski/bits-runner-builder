@@ -10,13 +10,16 @@ using namespace std;
 AnalyzerScopeVariable::AnalyzerScopeVariable(AnalyzerScope *parent):
 parent(parent) { }
 
-std::shared_ptr<ValueType> AnalyzerScopeVariable::getValueType(const std::string &identifier) const {
+std::shared_ptr<ValueType> AnalyzerScopeVariable::getValueType(const std::string &identifier, shared_ptr<Location> location) const {
     vector<AnalyzerScope::ScopeLevel> &scopeLevels = parent->scopeLevels;
 
     for (auto sit = scopeLevels.rbegin(); sit != scopeLevels.rend(); sit++) {
         auto it = (*sit).scopeLevelVariable.valueTypesMap.find(identifier);        
-        if (it != (*sit).scopeLevelVariable.valueTypesMap.end())
-            return (*sit).scopeLevelVariable.valueTypesMap[identifier];
+        if (it != (*sit).scopeLevelVariable.valueTypesMap.end()) {
+            shared_ptr<ValueType> valueType = (*sit).scopeLevelVariable.valueTypesMap[identifier]->clone();
+            valueType->setLocation(location);
+            return valueType;
+        }
     }
 
     return nullptr;

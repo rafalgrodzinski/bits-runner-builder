@@ -892,7 +892,9 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionCall> exp
                     return false;
                 }
                 extraArguments = 1; // for the implicit "it"
-                scope->boxedScope->registerNamedValueTypesMap(*parentBlobValueType->getNamedValueTypeKeys(), parentBlobValueType->getNamedValueTypes());
+                optional<vector<string>> oNamedValueTypeKeys  = parentBlobValueType->getNamedValueTypeKeys();
+                if (oNamedValueTypeKeys)
+                    scope->boxedScope->registerNamedValueTypesMap(*oNamedValueTypeKeys, parentBlobValueType->getNamedValueTypes());
             } else if (isParentProto) {
                 auto oMembers = scope->protoScope->getFields(parentExpression->getValueType()->toProto()->getSymbolName());
                 if (!oMembers) {
@@ -1072,8 +1074,11 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionChained> 
             parentExpression = chainExpression;
             if (chainType == nullptr)
                 return false;
+
             if (shared_ptr<ValueTypeBlob> valueTypeBlob = dynamic_pointer_cast<ValueTypeBlob>(chainType)) {
-                scope->boxedScope->registerNamedValueTypesMap(*valueTypeBlob->getNamedValueTypeKeys(), valueTypeBlob->getNamedValueTypes());
+                optional<vector<string>> oNamedValueTypeKeys = valueTypeBlob->getNamedValueTypeKeys();
+                if (oNamedValueTypeKeys)
+                    scope->boxedScope->registerNamedValueTypesMap(*oNamedValueTypeKeys, valueTypeBlob->getNamedValueTypes());
             }
         }
 
@@ -1372,7 +1377,9 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
             optional<vector<AnalyzerScopeBlob::Field>> blobFields = scope->blobScope->getFields(blobValueType->getSymbolName());
             if (blobFields) {
                 if (!scope->level([&]() -> bool {
-                    scope->boxedScope->registerNamedValueTypesMap(*blobValueType->getNamedValueTypeKeys(), blobValueType->getNamedValueTypes());
+                    optional<vector<string>> oNamedValueTypeKeys = blobValueType->getNamedValueTypeKeys();
+                    if (oNamedValueTypeKeys)
+                        scope->boxedScope->registerNamedValueTypesMap(*oNamedValueTypeKeys, blobValueType->getNamedValueTypes());
 
                     string nameVariable = expressionValue->getIdentifier();
                     string nameFunction = format("{}.{}", blobName, expressionValue->getIdentifier());
@@ -1465,13 +1472,11 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
     }
 
     // first assume it's just simple
-    //shared_ptr<ValueType> type = scope->getVariableType(expressionValue->getIdentifier());
-    shared_ptr<ValueType> type = scope->variableScope->getValueType(expressionValue->getIdentifier());
+    shared_ptr<ValueType> type = scope->variableScope->getValueType(expressionValue->getIdentifier(), expressionValue->getLocation());
     // try with global identifier
     if (type == nullptr && expressionValue->getModuleName().empty()) {
         string globalIdentifier = format("{}.{}", module->getName(), expressionValue->getIdentifier());
-        //type = scope->getVariableType(globalIdentifier);
-        type = scope->variableScope->getValueType(globalIdentifier);
+        type = scope->variableScope->getValueType(globalIdentifier, expressionValue->getLocation());
         if (type != nullptr)
             expressionValue->setModuleName(module->getName());
     }
@@ -1501,8 +1506,7 @@ shared_ptr<ValueType> Analyzer::typeForExpression(shared_ptr<ExpressionValue> ex
         expressionValue->valueKind = ExpressionValueKind::DATA;
     // check if it's blob's `it`
     } else if (type == nullptr && expressionValue->getIdentifier() == "it") {
-        //shared_ptr<ValueType> blobPtrType = scope->getVariableType(".pit");
-        shared_ptr<ValueType> blobPtrType = scope->variableScope->getValueType(".pit");
+        shared_ptr<ValueType> blobPtrType = scope->variableScope->getValueType(".pit", expressionValue->getLocation());
         if (blobPtrType == nullptr) {
             markErrorNotDefined(expressionValue->getLocation(), expressionValue->getIdentifier());
             return nullptr;

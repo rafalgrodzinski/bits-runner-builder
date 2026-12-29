@@ -13,6 +13,8 @@
 class AnalyzerScope;
 class ValueType;
 
+enum class AnalyzerScopeRegisterResult;
+
 class AnalyzerScopeBoxed {
 public:
     typedef struct {
@@ -22,7 +24,7 @@ public:
     AnalyzerScopeBoxed(AnalyzerScope *parent);
 
     std::shared_ptr<ValueType> getNamedValueType(const std::string &namedValueTypeKey) const;
-    void registerNamedValueTypesMap(const std::vector<std::string> &namedValueTypeKeys, const std::vector<std::shared_ptr<ValueType>> &namedValueTypes);
+    AnalyzerScopeRegisterResult registerNamedValueTypesMap(const std::vector<std::string> &namedValueTypeKeys, const std::vector<std::shared_ptr<ValueType>> &namedValueTypes);
 
 private:
     AnalyzerScope *parent;
