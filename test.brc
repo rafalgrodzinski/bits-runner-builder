@@ -1,18 +1,10 @@
-@import B 
+@ main fun -> u32
+    value u32 <- 5
 
-@ main fun
-    v1 blob<@B::Array, u32>
-    v2 blob<@B::Array, u32>
-
-    v1.push(4)
-    v1.push(8)
-    v1.push(16)
-    
-    v2.push(3)
-    v2.push(6)
-    v2.append(v1)
-
-    rep i u32, i < v2.getCount(), i <- i + 1
-        @B::StringForU32(v2.at(i).u32).println()
+    match value
+        3: ret 3
+        5: ret 5
     ;
+
+    ret 0
 ;

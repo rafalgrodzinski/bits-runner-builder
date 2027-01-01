@@ -1166,7 +1166,7 @@ string Logger::toString(shared_ptr<ExpressionMatch> expression, vector<IndentKin
 
     // name
     text = format("MATCH｢{}｣", toString(expression->getValueType()));
-    text = formattedLine(text, indents);
+    text = formattedLine(text, isInline ? vector<IndentKind>() : indents);
     // Only the initial MATCH is inline
     if (isInline)
         text += "\n";
