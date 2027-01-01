@@ -164,7 +164,8 @@ private:
     std::shared_ptr<ValueType> typeForCheckedValueType(std::shared_ptr<ValueTypePtr> valueTypePtr);
 
     // Pattern
-    void checkPattern(std::shared_ptr<Pattern> pattern, std::shared_ptr<ValueType> switchValueType);
+    std::shared_ptr<ValueType> typeForCheckedPattern(std::shared_ptr<Pattern> pattern, std::shared_ptr<ValueType> switchValueType);
+
 
     void markErrorInvalidAccess(std::shared_ptr<Location> location, const std::string &name);
     void markErrorInvalidAttribute(std::shared_ptr<Location> location, const std::string &name);

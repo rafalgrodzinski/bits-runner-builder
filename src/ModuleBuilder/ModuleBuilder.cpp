@@ -2809,8 +2809,11 @@ shared_ptr<WrappedValue> ModuleBuilder::wrappedValueForTypeBuiltIn(llvm::Type *t
 
 // Pattern
 llvm::Value *ModuleBuilder::valueForMatch(shared_ptr<WrappedValue> switchWrappedValue, shared_ptr<Pattern> pattern) {
-    switch (switchWrappedValue->getValueType()->getKind()) {
-        case ValueTypeKind::ENUM: {
+    switch (pattern->getKind()) {
+        case PatternKind::VALUE_TYPE: {
+            if (switchWrappedValue->getValueType()->getKind() != ValueTypeKind::ENUM)
+                break;
+
             // Load tag at index 0
             llvm::Value *index[] = {builder->getInt32(0), builder->getInt32(0)};
             llvm::Value *tagMemberPtr = builder->CreateGEP(typeEnumStruct, switchWrappedValue->getPointerValue(), index);
@@ -2829,8 +2832,12 @@ llvm::Value *ModuleBuilder::valueForMatch(shared_ptr<WrappedValue> switchWrapped
 
             return builder->CreateICmpEQ(tagMemberLoad, tagValue);
         }
-        default:
-            break;
+        case PatternKind::EXPRESSION: {
+            llvm::Value *switchValue = switchWrappedValue->getValue();
+            shared_ptr<WrappedValue> caseWrappedValue = wrappedValueForExpression(pattern->getExpression());
+            llvm::Value *caseValue = caseWrappedValue->getValue();
+            return builder->CreateICmpEQ(switchValue, caseValue);
+        }
     }
 
     markErrorInvalidPatternMatch(pattern->getLocation());

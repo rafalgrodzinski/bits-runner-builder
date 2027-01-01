@@ -1200,31 +1200,30 @@ std::shared_ptr<ValueType> Analyzer::typeForExpression(
 
     // Evaluate each of the case expressions
     if (!scope->level([&]() -> bool {
+        if (shared_ptr<ValueTypeEnum> valueTypeEnum = expressionMatch->getSwitchExpression()->getValueType()->toEnum()) {
             scope->boxedScope->registerNamedValueTypesMap(
-                *scope->enumScope->getNamedValueTypeKeys(expressionMatch->getSwitchExpression()->getValueType()->toEnum()->getSymbolName()),
-                expressionMatch->getSwitchExpression()->getValueType()->toEnum()->getNamedValueTypes()
+                *scope->enumScope->getNamedValueTypeKeys(valueTypeEnum->getSymbolName()),
+                valueTypeEnum->getNamedValueTypes()
             );
-            for (pair<shared_ptr<Pattern>, shared_ptr<Expression>> &casePair : expressionMatch->getCasePairs()) {
-                casePair.first->valueType = typeForCheckedValueType(casePair.first->getValueType(), false);
-                if (casePair.first->getValueType() == nullptr)
-                    return false;
-                checkPattern(casePair.first, expressionMatch->getSwitchExpression()->getValueType());
-                if (!scope->level([&]() -> bool {
-                        scope->variableScope->registerAnonymousValueType(casePair.first->getValueType());
-                        casePair.second->valueType = typeForExpression(casePair.second, nullptr, returnValueType);
-                        if (casePair.second->getValueType() == nullptr)
-                            return false;
+        }
+        for (pair<shared_ptr<Pattern>, shared_ptr<Expression>> &casePair : expressionMatch->getCasePairs()) {
+            casePair.first->valueType = typeForCheckedPattern(casePair.first, expressionMatch->getSwitchExpression()->getValueType());
+            if (!scope->level([&]() -> bool {
+                    scope->variableScope->registerAnonymousValueType(casePair.first->getValueType());
+                    casePair.second->valueType = typeForExpression(casePair.second, nullptr, returnValueType);
+                    if (casePair.second->getValueType() == nullptr)
+                        return false;
 
-                        return true;
-                    })) {
-                    return false;
-                }
-
-                caseValueTypes.push_back(casePair.second->getValueType());
+                    return true;
+                })) {
+                return false;
             }
 
-            return true;
-        })) {
+            caseValueTypes.push_back(casePair.second->getValueType());
+        }
+
+        return true;
+    })) {
         return nullptr;
     };
 
@@ -1920,16 +1919,18 @@ shared_ptr<Expression> Analyzer::checkAndTryCasting(
         sourceExpression = checkAndTryCasting(sourceExpression, valueTypeBoxed->getBoxedValueType(), returnType);
 
         targetExpression = make_shared<ExpressionChained>(
-            vector<shared_ptr<Expression>>({sourceExpression,
-                                            make_shared<ExpressionCast>(valueTypeBoxed, false, sourceExpression->getLocation())}),
+            vector<shared_ptr<Expression>>(
+                {sourceExpression, make_shared<ExpressionCast>(valueTypeBoxed, false, sourceExpression->getLocation())}
+            ),
             sourceExpression->getLocation()
         );
 
         targetExpression->valueType = valueTypeBoxed;
     } else {
         targetExpression = make_shared<ExpressionChained>(
-            vector<shared_ptr<Expression>>({sourceExpression,
-                                            make_shared<ExpressionCast>(targetType, false, sourceExpression->getLocation())}),
+            vector<shared_ptr<Expression>>(
+                {sourceExpression, make_shared<ExpressionCast>(targetType, false, sourceExpression->getLocation())}
+            ),
             sourceExpression->getLocation()
         );
 
@@ -2696,15 +2697,26 @@ shared_ptr<ValueType> Analyzer::typeForCheckedValueType(shared_ptr<ValueTypePtr>
 
 // Pattern
 
-void Analyzer::checkPattern(std::shared_ptr<Pattern> pattern, std::shared_ptr<ValueType> switchValueType) {
-    pattern->getValueType()->setModuleName(module->getName());
-    shared_ptr<ValueTypeEnum> switchEnumValueType = switchValueType->toEnum();
-    shared_ptr<ValueTypeEnumField> patternEnumFieldValueType = pattern->getValueType()->toEnumField();
-    if (switchEnumValueType == nullptr || patternEnumFieldValueType == nullptr ||
-        !canImplicitCast(patternEnumFieldValueType, switchValueType)) {
-        markErrorInvalidPattern(pattern->getLocation(), pattern);
-        return;
+shared_ptr<ValueType> Analyzer::typeForCheckedPattern(std::shared_ptr<Pattern> pattern, std::shared_ptr<ValueType> switchValueType) {
+    switch (pattern->getKind()) {
+        case PatternKind::VALUE_TYPE: {
+            pattern->getValueType()->setModuleName(module->getName());
+
+            shared_ptr<ValueTypeEnum> switchEnumValueType = switchValueType->toEnum();
+            shared_ptr<ValueTypeEnumField> patternEnumFieldValueType = pattern->getValueType()->toEnumField();
+            if (switchEnumValueType == nullptr || patternEnumFieldValueType == nullptr || !canImplicitCast(patternEnumFieldValueType, switchValueType)) {
+                markErrorInvalidPattern(pattern->getLocation(), pattern);
+                return nullptr;
+            }
+            return typeForCheckedValueType(pattern->getValueType(), false);
+        }
+        case PatternKind::EXPRESSION: {
+            pattern->expression = checkAndTryCasting(pattern->getExpression(), switchValueType, nullptr);
+            return pattern->getExpression()->getValueType();
+        }
     }
+
+    return nullptr;
 }
 
 void Analyzer::markErrorInvalidAccess(std::shared_ptr<Location> location, const std::string &name) {

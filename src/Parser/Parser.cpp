@@ -64,27 +64,29 @@ Parser::Parser(const vector<shared_ptr<Token>> &tokens):
 tokens(tokens) { }
 
 vector<shared_ptr<Statement>> Parser::getStatements() {
-    static const vector<Parsee> parsees = {// Only the first statement can be module declaration
-                                           Parsee::statementKindsParsee({StatementKind::MODULE}, ParseeLevel::OPTIONAL, true),
-                                           Parsee::repeatedGroupParsee(
-                                               {Parsee::statementKindsParsee(
-                                                    {StatementKind::META_IMPORT,
-                                                     StatementKind::FUNCTION,
-                                                     StatementKind::RAW_FUNCTION,
-                                                     StatementKind::VARIABLE,
-                                                     StatementKind::META_EXTERN_FUNCTION,
-                                                     StatementKind::META_EXTERN_VARIABLE,
-                                                     StatementKind::ENUM,
-                                                     StatementKind::BLOB,
-                                                     StatementKind::PROTO},
-                                                    ParseeLevel::REQUIRED,
-                                                    true
-                                                ),
-                                                Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, false)},
-                                               ParseeLevel::OPTIONAL,
-                                               true
-                                           ),
-                                           Parsee::tokenParsee(TokenKind::END, ParseeLevel::CRITICAL, false)};
+    static const vector<Parsee> parsees = {
+        // Only the first statement can be module declaration
+        Parsee::statementKindsParsee({StatementKind::MODULE}, ParseeLevel::OPTIONAL, true),
+        Parsee::repeatedGroupParsee(
+            {Parsee::statementKindsParsee(
+                 {StatementKind::META_IMPORT,
+                  StatementKind::FUNCTION,
+                  StatementKind::RAW_FUNCTION,
+                  StatementKind::VARIABLE,
+                  StatementKind::META_EXTERN_FUNCTION,
+                  StatementKind::META_EXTERN_VARIABLE,
+                  StatementKind::ENUM,
+                  StatementKind::BLOB,
+                  StatementKind::PROTO},
+                 ParseeLevel::REQUIRED,
+                 true
+             ),
+             Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, false)},
+            ParseeLevel::OPTIONAL,
+            true
+        ),
+        Parsee::tokenParsee(TokenKind::END, ParseeLevel::CRITICAL, false)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() == ParseeResultsGroupKind::FAILURE) {
@@ -186,12 +188,14 @@ shared_ptr<Statement> Parser::matchStatementAssignment() {
                           ParseeLevel::OPTIONAL,
                           true
                       ),
-                      Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false)},
+                      Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false)
+                     },
                      ParseeLevel::OPTIONAL,
                      true
                  ),
                  Parsee::tokenParsee(TokenKind::RIGHT_ROUND_BRACKET, ParseeLevel::CRITICAL, true, TAG_CALL_END),
-             }},
+             }
+            },
             ParseeLevel::OPTIONAL,
             true
         ),
@@ -224,27 +228,32 @@ shared_ptr<Statement> Parser::matchStatementAssignment() {
                                         ParseeLevel::OPTIONAL,
                                         true
                                     ),
-                                    Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false)},
+                                    Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false)
+                                   },
                                    ParseeLevel::OPTIONAL,
                                    true
                                ),
                                Parsee::tokenParsee(TokenKind::RIGHT_ROUND_BRACKET, ParseeLevel::CRITICAL, true, TAG_CALL_END),
-                           }},
+                           }
+                          },
                           ParseeLevel::OPTIONAL,
                           true
                       ),
                   },
                   {// cast expression
-                   Parsee::valueTypeParsee(ParseeLevel::OPTIONAL, true, TAG_CAST)}},
+                   Parsee::valueTypeParsee(ParseeLevel::OPTIONAL, true, TAG_CAST)
+                  }},
                  ParseeLevel::CRITICAL,
                  true
-             )},
+             )
+            },
             ParseeLevel::OPTIONAL,
             true
         ),
         // value expression
         Parsee::tokenParsee(TokenKind::LEFT_ARROW, ParseeLevel::REQUIRED, false),
-        Parsee::expressionParsee(ParseeLevel::CRITICAL, true, false, TAG_VALUE_EXPRESSION)};
+        Parsee::expressionParsee(ParseeLevel::CRITICAL, true, false, TAG_VALUE_EXPRESSION)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -396,7 +405,8 @@ shared_ptr<Statement> Parser::matchStatementBlob() {
                   Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::CRITICAL, true, TAG_PROTO_NAME)},
                  ParseeLevel::OPTIONAL,
                  true
-             )},
+             )
+            },
             ParseeLevel::OPTIONAL,
             true
         ),
@@ -413,7 +423,8 @@ shared_ptr<Statement> Parser::matchStatementBlob() {
             ParseeLevel::OPTIONAL,
             true
         ),
-        Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)};
+        Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -589,11 +600,13 @@ shared_ptr<Statement> Parser::matchStatementEnum() {
                  ParseeLevel::OPTIONAL,
                  true
              ),
-             Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, true, TAG_FIELD_FINISHED)},
+             Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, true, TAG_FIELD_FINISHED)
+            },
             ParseeLevel::OPTIONAL,
             true
         ),
-        Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)};
+        Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -668,9 +681,11 @@ std::shared_ptr<Statement> Parser::matchStatementExchange() {
 
     shared_ptr<Location> location = tokens.at(currentIndex)->getLocation();
 
-    static const vector<Parsee> parsees = {Parsee::expressionParsee(ParseeLevel::REQUIRED, true, false, TAG_LEFT_EXPRESSION),
-                                           Parsee::tokenParsee(TokenKind::DOUBLE_ARROW, ParseeLevel::REQUIRED, false),
-                                           Parsee::expressionParsee(ParseeLevel::CRITICAL, true, false, TAG_RIGHT_EXPRESSION)};
+    static const vector<Parsee> parsees = {
+        Parsee::expressionParsee(ParseeLevel::REQUIRED, true, false, TAG_LEFT_EXPRESSION),
+        Parsee::tokenParsee(TokenKind::DOUBLE_ARROW, ParseeLevel::REQUIRED, false),
+        Parsee::expressionParsee(ParseeLevel::CRITICAL, true, false, TAG_RIGHT_EXPRESSION)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -744,7 +759,8 @@ shared_ptr<Statement> Parser::matchStatementFunction() {
                   Parsee::valueTypeParsee(ParseeLevel::CRITICAL, true, TAG_ARGUMENT_TYPE)},
                  ParseeLevel::OPTIONAL,
                  true
-             )},
+             )
+            },
             ParseeLevel::OPTIONAL,
             true
         ),
@@ -757,7 +773,8 @@ shared_ptr<Statement> Parser::matchStatementFunction() {
             true
         ),
         // new line
-        Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, false)};
+        Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, false)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -853,7 +870,8 @@ shared_ptr<Statement> Parser::matchStatementFunctionDeclaration() {
                   Parsee::valueTypeParsee(ParseeLevel::CRITICAL, true, TAG_ARGUMENT_TYPE)},
                  ParseeLevel::OPTIONAL,
                  true
-             )},
+             )
+            },
             ParseeLevel::OPTIONAL,
             true
         ),
@@ -864,7 +882,8 @@ shared_ptr<Statement> Parser::matchStatementFunctionDeclaration() {
              Parsee::valueTypeParsee(ParseeLevel::CRITICAL, true, TAG_RETURN_TYPE)},
             ParseeLevel::OPTIONAL,
             true
-        )};
+        )
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -952,7 +971,8 @@ shared_ptr<Statement> Parser::matchStatementMetaExternFunction() {
                   Parsee::valueTypeParsee(ParseeLevel::CRITICAL, true, TAG_ARGUMENT_TYPE)},
                  ParseeLevel::OPTIONAL,
                  true
-             )},
+             )
+            },
             ParseeLevel::OPTIONAL,
             true
         ),
@@ -963,7 +983,8 @@ shared_ptr<Statement> Parser::matchStatementMetaExternFunction() {
              Parsee::valueTypeParsee(ParseeLevel::CRITICAL, true, TAG_RETURN_TYPE)},
             ParseeLevel::OPTIONAL,
             true
-        )};
+        )
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -1013,26 +1034,28 @@ shared_ptr<Statement> Parser::matchStatementMetaExternVariable() {
 
     shared_ptr<Location> location = tokens.at(currentIndex)->getLocation();
 
-    static const vector<Parsee> parsees = {// @extern
-                                           Parsee::tokenParsee(TokenKind::M_EXTERN, ParseeLevel::REQUIRED, false),
-                                           // identifier - module prefix
-                                           Parsee::groupParsee(
-                                               {Parsee::tokenParsee(TokenKind::META, ParseeLevel::REQUIRED, false),
-                                                Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::CRITICAL, true, TAG_MODULE_PREFIX),
-                                                Parsee::tokenParsee(TokenKind::DOUBLE_COLON, ParseeLevel::CRITICAL, false)},
-                                               ParseeLevel::OPTIONAL,
-                                               true
-                                           ),
-                                           // identifier - namespaces
-                                           Parsee::repeatedGroupParsee(
-                                               {Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::REQUIRED, true, TAG_NAMESPACE),
-                                                Parsee::tokenParsee(TokenKind::DOUBLE_COLON, ParseeLevel::REQUIRED, false)},
-                                               ParseeLevel::OPTIONAL,
-                                               true
-                                           ),
-                                           // identifier - name
-                                           Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::REQUIRED, true, TAG_IDENTIFIER),
-                                           Parsee::valueTypeParsee(ParseeLevel::REQUIRED, true, TAG_VALUE_TYPE)};
+    static const vector<Parsee> parsees = {
+        // @extern
+        Parsee::tokenParsee(TokenKind::M_EXTERN, ParseeLevel::REQUIRED, false),
+        // identifier - module prefix
+        Parsee::groupParsee(
+            {Parsee::tokenParsee(TokenKind::META, ParseeLevel::REQUIRED, false),
+             Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::CRITICAL, true, TAG_MODULE_PREFIX),
+             Parsee::tokenParsee(TokenKind::DOUBLE_COLON, ParseeLevel::CRITICAL, false)},
+            ParseeLevel::OPTIONAL,
+            true
+        ),
+        // identifier - namespaces
+        Parsee::repeatedGroupParsee(
+            {Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::REQUIRED, true, TAG_NAMESPACE),
+             Parsee::tokenParsee(TokenKind::DOUBLE_COLON, ParseeLevel::REQUIRED, false)},
+            ParseeLevel::OPTIONAL,
+            true
+        ),
+        // identifier - name
+        Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::REQUIRED, true, TAG_IDENTIFIER),
+        Parsee::valueTypeParsee(ParseeLevel::REQUIRED, true, TAG_VALUE_TYPE)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -1066,8 +1089,10 @@ shared_ptr<Statement> Parser::matchStatementMetaExternVariable() {
 shared_ptr<Statement> Parser::matchStatementMetaImport() {
     shared_ptr<Location> location = tokens.at(currentIndex)->getLocation();
 
-    static const vector<Parsee> parsees = {Parsee::tokenParsee(TokenKind::M_IMPORT, ParseeLevel::REQUIRED, false),
-                                           Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::CRITICAL, true)};
+    static const vector<Parsee> parsees = {
+        Parsee::tokenParsee(TokenKind::M_IMPORT, ParseeLevel::REQUIRED, false),
+        Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::CRITICAL, true)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -1081,9 +1106,11 @@ shared_ptr<Statement> Parser::matchStatementMetaImport() {
 shared_ptr<Statement> Parser::matchStatementModule() {
     shared_ptr<Location> location = tokens.at(currentIndex)->getLocation();
 
-    static const vector<Parsee> parsees = {Parsee::tokenParsee(TokenKind::M_MODULE, ParseeLevel::REQUIRED, false),
-                                           Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::CRITICAL, true),
-                                           Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, false)};
+    static const vector<Parsee> parsees = {
+        Parsee::tokenParsee(TokenKind::M_MODULE, ParseeLevel::REQUIRED, false),
+        Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::CRITICAL, true),
+        Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, false)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -1103,25 +1130,27 @@ shared_ptr<Statement> Parser::matchStatementProto() {
 
     shared_ptr<Location> location = tokens.at(currentIndex)->getLocation();
 
-    static const vector<Parsee> parsees = {// exports
-                                           Parsee::tokenParsee(TokenKind::META, ParseeLevel::OPTIONAL, true, TAG_IS_VISIBLE_OUTSIDE),
-                                           // identifier
-                                           Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::REQUIRED, true, TAG_NAME),
-                                           Parsee::tokenParsee(TokenKind::PROTO, ParseeLevel::REQUIRED, false),
-                                           Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
-                                           // members
-                                           Parsee::repeatedGroupParsee(
-                                               {Parsee::statementKindsParsee(
-                                                    {StatementKind::VARIABLE_DECLARATION, StatementKind::FUNCTION_DECLARATION},
-                                                    ParseeLevel::REQUIRED,
-                                                    true,
-                                                    TAG_STATEMENT_IN_PROTO
-                                                ),
-                                                Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, false)},
-                                               ParseeLevel::OPTIONAL,
-                                               true
-                                           ),
-                                           Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)};
+    static const vector<Parsee> parsees = {
+        // exports
+        Parsee::tokenParsee(TokenKind::META, ParseeLevel::OPTIONAL, true, TAG_IS_VISIBLE_OUTSIDE),
+        // identifier
+        Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::REQUIRED, true, TAG_NAME),
+        Parsee::tokenParsee(TokenKind::PROTO, ParseeLevel::REQUIRED, false),
+        Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
+        // members
+        Parsee::repeatedGroupParsee(
+            {Parsee::statementKindsParsee(
+                 {StatementKind::VARIABLE_DECLARATION, StatementKind::FUNCTION_DECLARATION},
+                 ParseeLevel::REQUIRED,
+                 true,
+                 TAG_STATEMENT_IN_PROTO
+             ),
+             Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, false)},
+            ParseeLevel::OPTIONAL,
+            true
+        ),
+        Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -1223,7 +1252,8 @@ shared_ptr<Statement> Parser::matchStatementRawFunction() {
                   Parsee::valueTypeParsee(ParseeLevel::CRITICAL, true, TAG_ARGUMENT_TYPE)},
                  ParseeLevel::OPTIONAL,
                  true
-             )},
+             )
+            },
             ParseeLevel::OPTIONAL,
             true
         ),
@@ -1236,7 +1266,8 @@ shared_ptr<Statement> Parser::matchStatementRawFunction() {
             true
         ),
         // new line
-        Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, false)};
+        Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::CRITICAL, false)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     bool isVisibleOutside = false;
@@ -1344,10 +1375,12 @@ shared_ptr<Statement> Parser::matchStatementRepeat() {
                           },
                           ParseeLevel::OPTIONAL,
                           true
-                      )},
+                      )
+                     },
                      ParseeLevel::OPTIONAL,
                      true
-                 )},
+                 )
+                },
                 // No init
                 {// pre-condition
                  Parsee::expressionParsee(ParseeLevel::REQUIRED, true, false, TAG_PRE_CONDITION),
@@ -1360,7 +1393,8 @@ shared_ptr<Statement> Parser::matchStatementRepeat() {
                      },
                      ParseeLevel::OPTIONAL,
                      true
-                 )},
+                 )
+                },
             },
             ParseeLevel::OPTIONAL,
             true
@@ -1390,10 +1424,12 @@ shared_ptr<Statement> Parser::matchStatementRepeat() {
              // multi line
              {Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
               Parsee::statementBlockMultiLineParsee(ParseeLevel::CRITICAL, true, TAG_STATEMENT_BLOCK),
-              Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)}},
+              Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)}
+            },
             ParseeLevel::CRITICAL,
             true
-        )};
+        )
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -1438,8 +1474,10 @@ shared_ptr<Statement> Parser::matchStatementRepeat() {
 shared_ptr<Statement> Parser::matchStatementReturn() {
     shared_ptr<Location> location = tokens.at(currentIndex)->getLocation();
 
-    static const vector<Parsee> parsees = {Parsee::tokenParsee(TokenKind::RETURN, ParseeLevel::REQUIRED, false),
-                                           Parsee::expressionParsee(ParseeLevel::OPTIONAL, true, false)};
+    static const vector<Parsee> parsees = {
+        Parsee::tokenParsee(TokenKind::RETURN, ParseeLevel::REQUIRED, false),
+        Parsee::expressionParsee(ParseeLevel::OPTIONAL, true, false)
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -1461,26 +1499,28 @@ shared_ptr<Statement> Parser::matchStatementVariable() {
 
     shared_ptr<Location> location = tokens.at(currentIndex)->getLocation();
 
-    static const vector<Parsee> parsees = {// is visible outside?
-                                           Parsee::tokenParsee(TokenKind::META, ParseeLevel::OPTIONAL, true, TAG_IS_VISIBLE_OUTSIDE),
-                                           // identifier - namespaces
-                                           Parsee::repeatedGroupParsee(
-                                               {Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::REQUIRED, true, TAG_NAMESPACE),
-                                                Parsee::tokenParsee(TokenKind::DOUBLE_COLON, ParseeLevel::REQUIRED, false)},
-                                               ParseeLevel::OPTIONAL,
-                                               true
-                                           ),
-                                           // identifier - name
-                                           Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::REQUIRED, true, TAG_IDENTIFIER),
-                                           // value type
-                                           Parsee::valueTypeParsee(ParseeLevel::REQUIRED, true, TAG_VALUE_TYPE),
-                                           // initializer
-                                           Parsee::groupParsee(
-                                               {Parsee::tokenParsee(TokenKind::LEFT_ARROW, ParseeLevel::REQUIRED, false),
-                                                Parsee::expressionParsee(ParseeLevel::CRITICAL, true, false, TAG_EXPRESSION)},
-                                               ParseeLevel::OPTIONAL,
-                                               true
-                                           )};
+    static const vector<Parsee> parsees = {
+        // is visible outside?
+        Parsee::tokenParsee(TokenKind::META, ParseeLevel::OPTIONAL, true, TAG_IS_VISIBLE_OUTSIDE),
+        // identifier - namespaces
+        Parsee::repeatedGroupParsee(
+            {Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::REQUIRED, true, TAG_NAMESPACE),
+             Parsee::tokenParsee(TokenKind::DOUBLE_COLON, ParseeLevel::REQUIRED, false)},
+            ParseeLevel::OPTIONAL,
+            true
+        ),
+        // identifier - name
+        Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::REQUIRED, true, TAG_IDENTIFIER),
+        // value type
+        Parsee::valueTypeParsee(ParseeLevel::REQUIRED, true, TAG_VALUE_TYPE),
+        // initializer
+        Parsee::groupParsee(
+            {Parsee::tokenParsee(TokenKind::LEFT_ARROW, ParseeLevel::REQUIRED, false),
+             Parsee::expressionParsee(ParseeLevel::CRITICAL, true, false, TAG_EXPRESSION)},
+            ParseeLevel::OPTIONAL,
+            true
+        )
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -1971,7 +2011,8 @@ shared_ptr<Expression> Parser::matchExpressionCall() {
                  ParseeLevel::OPTIONAL,
                  true
              ),
-             Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false)},
+             Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false)
+            },
             ParseeLevel::OPTIONAL,
             true
         ),
@@ -2044,7 +2085,8 @@ shared_ptr<Expression> Parser::matchExpressionCompositeLiteral() {
                    ParseeLevel::OPTIONAL,
                    true
                ),
-               Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false)},
+               Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false)
+              },
               ParseeLevel::OPTIONAL,
               true
           ),
@@ -2111,50 +2153,56 @@ shared_ptr<Expression> Parser::matchExpressionIfElse(optional<bool> isMultiLine)
 
     shared_ptr<Location> location = tokens.at(currentIndex)->getLocation();
 
-    const vector<Parsee> singleLineParsees = {Parsee::tokenParsee(TokenKind::COLON, ParseeLevel::REQUIRED, false),
-                                              Parsee::expressionBlockSingleLineParsee(ParseeLevel::CRITICAL, true, TAG_THEN),
-                                              Parsee::oneOfParsee(
-                                                  {// else-if
-                                                   {Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false),
-                                                    Parsee::tokenParsee(TokenKind::ELSE, ParseeLevel::REQUIRED, false),
-                                                    Parsee::ifElseParsee(isMultiLine, ParseeLevel::REQUIRED, true, TAG_ELSE)},
-                                                   // single-line else
-                                                   {Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false),
-                                                    Parsee::tokenParsee(TokenKind::ELSE, ParseeLevel::REQUIRED, false),
-                                                    Parsee::tokenParsee(TokenKind::COLON, ParseeLevel::REQUIRED, false),
-                                                    Parsee::expressionBlockSingleLineParsee(ParseeLevel::CRITICAL, true, TAG_ELSE)},
-                                                   // multi-line else
-                                                   {Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
-                                                    Parsee::tokenParsee(TokenKind::ELSE, ParseeLevel::REQUIRED, false),
-                                                    Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
-                                                    Parsee::expressionBlockMultiLineParsee(ParseeLevel::CRITICAL, true, TAG_ELSE),
-                                                    Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)}},
-                                                  ParseeLevel::OPTIONAL,
-                                                  true
-                                              )};
+    const vector<Parsee> singleLineParsees = {
+        Parsee::tokenParsee(TokenKind::COLON, ParseeLevel::REQUIRED, false),
+        Parsee::expressionBlockSingleLineParsee(ParseeLevel::CRITICAL, true, TAG_THEN),
+        Parsee::oneOfParsee(
+            {// else-if
+             {Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false),
+              Parsee::tokenParsee(TokenKind::ELSE, ParseeLevel::REQUIRED, false),
+              Parsee::ifElseParsee(isMultiLine, ParseeLevel::REQUIRED, true, TAG_ELSE)},
+             // single-line else
+             {Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::OPTIONAL, false),
+              Parsee::tokenParsee(TokenKind::ELSE, ParseeLevel::REQUIRED, false),
+              Parsee::tokenParsee(TokenKind::COLON, ParseeLevel::REQUIRED, false),
+              Parsee::expressionBlockSingleLineParsee(ParseeLevel::CRITICAL, true, TAG_ELSE)},
+             // multi-line else
+             {Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
+              Parsee::tokenParsee(TokenKind::ELSE, ParseeLevel::REQUIRED, false),
+              Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
+              Parsee::expressionBlockMultiLineParsee(ParseeLevel::CRITICAL, true, TAG_ELSE),
+              Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)}
+            },
+            ParseeLevel::OPTIONAL,
+            true
+        )
+    };
 
-    const vector<Parsee> multiLineParsees = {Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
-                                             Parsee::expressionBlockMultiLineParsee(ParseeLevel::CRITICAL, true, TAG_THEN),
-                                             Parsee::oneOfParsee(
-                                                 {{Parsee::tokenParsee(TokenKind::ELSE, ParseeLevel::REQUIRED, false),
-                                                   Parsee::oneOfParsee(
-                                                       {// else if
-                                                        {Parsee::ifElseParsee(isMultiLine, ParseeLevel::REQUIRED, true, TAG_ELSE)},
-                                                        // single line else
-                                                        {Parsee::tokenParsee(TokenKind::COLON, ParseeLevel::REQUIRED, false),
-                                                         Parsee::expressionBlockSingleLineParsee(ParseeLevel::CRITICAL, true, TAG_ELSE)},
-                                                        // multi line else
-                                                        {Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
-                                                         Parsee::expressionBlockMultiLineParsee(ParseeLevel::CRITICAL, true, TAG_ELSE),
-                                                         Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)}},
-                                                       ParseeLevel::REQUIRED,
-                                                       true
-                                                   )},
-                                                  // no else
-                                                  {Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::REQUIRED, false)}},
-                                                 ParseeLevel::CRITICAL,
-                                                 true
-                                             )};
+    const vector<Parsee> multiLineParsees = {
+        Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
+        Parsee::expressionBlockMultiLineParsee(ParseeLevel::CRITICAL, true, TAG_THEN),
+        Parsee::oneOfParsee(
+            {{Parsee::tokenParsee(TokenKind::ELSE, ParseeLevel::REQUIRED, false),
+              Parsee::oneOfParsee(
+                  {// else if
+                   {Parsee::ifElseParsee(isMultiLine, ParseeLevel::REQUIRED, true, TAG_ELSE)},
+                   // single line else
+                   {Parsee::tokenParsee(TokenKind::COLON, ParseeLevel::REQUIRED, false),
+                    Parsee::expressionBlockSingleLineParsee(ParseeLevel::CRITICAL, true, TAG_ELSE)},
+                   // multi line else
+                   {Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
+                    Parsee::expressionBlockMultiLineParsee(ParseeLevel::CRITICAL, true, TAG_ELSE),
+                    Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false)}
+                  },
+                  ParseeLevel::REQUIRED,
+                  true
+              )},
+             // no else
+             {Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::REQUIRED, false)}},
+            ParseeLevel::CRITICAL,
+            true
+        )
+    };
 
     // Decide if we only do single line, multi line, or both?
     vector<vector<Parsee>> ifElseParsees;
@@ -2245,7 +2293,8 @@ std::shared_ptr<Expression> Parser::matchExpressionMatch() {
                           Parsee::expressionBlockMultiLineParsee(ParseeLevel::CRITICAL, true, TAG_ELSE_EXPR),
                           Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::REQUIRED, false)},
                          // single line match :: single line case expression :: no else
-                         {}},
+                         {}
+                        },
                         ParseeLevel::CRITICAL,
                         true
                     )},
@@ -2264,10 +2313,12 @@ std::shared_ptr<Expression> Parser::matchExpressionMatch() {
                           Parsee::expressionBlockMultiLineParsee(ParseeLevel::CRITICAL, true, TAG_ELSE_EXPR),
                           Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::REQUIRED, false)},
                          // single line match :: multi-line case expression :: no else
-                         {Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::REQUIRED, false)}},
+                         {Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::REQUIRED, false)}
+                        },
                         ParseeLevel::CRITICAL,
                         true
-                    )}},
+                    )}
+                  },
                   ParseeLevel::CRITICAL,
                   true
               )},
@@ -2287,10 +2338,12 @@ std::shared_ptr<Expression> Parser::matchExpressionMatch() {
                         {Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false),
                          Parsee::expressionBlockMultiLineParsee(ParseeLevel::CRITICAL, true, TAG_CASE_EXPR),
                          Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::CRITICAL, false),
-                         Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false)}},
+                         Parsee::tokenParsee(TokenKind::NEW_LINE, ParseeLevel::REQUIRED, false)}
+                       },
                        ParseeLevel::CRITICAL,
                        true
-                   )},
+                   )
+                  },
                   ParseeLevel::OPTIONAL,
                   true
               ),
@@ -2306,13 +2359,16 @@ std::shared_ptr<Expression> Parser::matchExpressionMatch() {
                     Parsee::expressionBlockMultiLineParsee(ParseeLevel::CRITICAL, true, TAG_ELSE_EXPR),
                     Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::REQUIRED, false)},
                    // multi line match :: no else
-                   {Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::REQUIRED, false)}},
+                   {Parsee::tokenParsee(TokenKind::SEMICOLON, ParseeLevel::REQUIRED, false)}
+                  },
                   ParseeLevel::CRITICAL,
                   true
-              )}},
+              )}
+            },
             ParseeLevel::CRITICAL,
             true
-        )};
+        )
+    };
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
@@ -2384,7 +2440,9 @@ shared_ptr<Expression> Parser::matchExpressionValue() {
                Parsee::tokenParsee(TokenKind::RIGHT_SQUARE_BRACKET, ParseeLevel::CRITICAL, false)},
               ParseeLevel::OPTIONAL,
               true
-          )}},
+          )
+         }
+        },
         ParseeLevel::REQUIRED,
         true
     )};
@@ -2492,7 +2550,8 @@ shared_ptr<ValueType> Parser::matchValueType() {
                                   Parsee::valueTypeParsee(ParseeLevel::CRITICAL, true, TAG_ARGUMENT_TYPE)},
                                  ParseeLevel::OPTIONAL,
                                  true
-                             )},
+                             )
+                            },
                             ParseeLevel::OPTIONAL,
                             true
                         ),
@@ -2504,7 +2563,8 @@ shared_ptr<ValueType> Parser::matchValueType() {
                             true
                         )},
                        // other pointer
-                       {Parsee::valueTypeParsee(ParseeLevel::REQUIRED, true, TAG_SUBTYPE)}},
+                       {Parsee::valueTypeParsee(ParseeLevel::REQUIRED, true, TAG_SUBTYPE)}
+                      },
                       ParseeLevel::CRITICAL,
                       true
                   ),
@@ -2611,7 +2671,8 @@ shared_ptr<ValueType> Parser::matchValueType() {
           Parsee::repeatedGroupParsee(
               {// identifier - value name
                Parsee::tokenParsee(TokenKind::DOUBLE_COLON, ParseeLevel::REQUIRED, false),
-               Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::CRITICAL, true, TAG_ENUM_FIELD_NAME)},
+               Parsee::tokenParsee(TokenKind::IDENTIFIER, ParseeLevel::CRITICAL, true, TAG_ENUM_FIELD_NAME)
+              },
               ParseeLevel::OPTIONAL,
               true
           )},
@@ -2628,7 +2689,8 @@ shared_ptr<ValueType> Parser::matchValueType() {
           ),
           Parsee::tokenParsee(TokenKind::RIGHT_ANGLE_BRACKET, ParseeLevel::CRITICAL, false)},
          // SIMPLE
-         {Parsee::tokenParsee(TokenKind::TYPE, ParseeLevel::REQUIRED, true, TAG_TYPE)}},
+         {Parsee::tokenParsee(TokenKind::TYPE, ParseeLevel::REQUIRED, true, TAG_TYPE)}
+        },
         ParseeLevel::REQUIRED,
         true
     )};
@@ -2769,28 +2831,47 @@ shared_ptr<ValueType> Parser::matchValueType() {
 
 std::shared_ptr<Pattern> Parser::matchPattern() {
     enum {
-        TAG_VALUE_TYPE
+        TAG_VALUE_TYPE,
+        TAG_EXPRESSION
     };
 
     shared_ptr<Location> location = tokens.at(currentIndex)->getLocation();
 
-    static const vector<Parsee> parsees = {Parsee::valueTypeParsee(ParseeLevel::REQUIRED, true, TAG_VALUE_TYPE)};
+    static const vector<Parsee> parsees = {Parsee::oneOfParsee(
+        {
+            {Parsee::valueTypeParsee(ParseeLevel::REQUIRED, true, TAG_VALUE_TYPE)},
+            {Parsee::expressionParsee(ParseeLevel::REQUIRED, true, false, TAG_EXPRESSION)}
+        },
+        ParseeLevel::REQUIRED,
+        true
+    )};
     ParseeResultsGroup resultsGroup = parseeResultsGroupForParsees(parsees);
 
     if (resultsGroup.getKind() != ParseeResultsGroupKind::SUCCESS)
         return nullptr;
 
+    bool isValueType = false;
     shared_ptr<ValueType> valueType;
+    shared_ptr<Expression> expression;
 
     for (ParseeResult &parseeResult : resultsGroup.getResults()) {
         switch (parseeResult.getTag()) {
-            case TAG_VALUE_TYPE:
+            case TAG_VALUE_TYPE: {
+                isValueType = true;
                 valueType = parseeResult.getValueType();
                 break;
+            }
+            case TAG_EXPRESSION: {
+                expression = parseeResult.getExpression();
+                break;
+            }
         }
     }
 
-    return make_shared<Pattern>(valueType, location);
+    if (isValueType)
+        return make_shared<Pattern>(valueType, location);
+    else
+        return make_shared<Pattern>(expression, location);
 }
 
 // Parsee

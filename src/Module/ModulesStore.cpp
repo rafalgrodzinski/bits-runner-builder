@@ -427,7 +427,7 @@ void ModulesStore::setModuleName(shared_ptr<Expression> expression, const string
             shared_ptr<ExpressionMatch> expressionMatch = dynamic_pointer_cast<ExpressionMatch>(expression);
             setModuleName(expressionMatch->getSwitchExpression(), moduleName);
             for (pair<shared_ptr<Pattern>, shared_ptr<Expression>> &casePair : expressionMatch->getCasePairs()) {
-                casePair.first->getValueType()->setModuleName(moduleName);
+                casePair.first->setModuleName(moduleName);
                 setModuleName(casePair.second, moduleName);
             }
             setModuleName(expressionMatch->getElseExpression(), moduleName);
