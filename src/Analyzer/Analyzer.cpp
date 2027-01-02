@@ -2712,6 +2712,8 @@ shared_ptr<ValueType> Analyzer::typeForCheckedPattern(std::shared_ptr<Pattern> p
         }
         case PatternKind::EXPRESSION: {
             pattern->expression = checkAndTryCasting(pattern->getExpression(), switchValueType, nullptr);
+            if (pattern->getExpression() == nullptr)
+                return nullptr;
             return pattern->getExpression()->getValueType();
         }
     }
