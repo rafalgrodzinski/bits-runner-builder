@@ -10,3 +10,4 @@ Available for:
 Changelist for [VERSION](https://github.com/rafalgrodzinski/bits-runner-builder/pull/243):
 - Fixed lines reporting
 - Added linter script `.lint.sh`
+- Value expressions can be used in match cases
